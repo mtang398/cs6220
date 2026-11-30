@@ -1069,3 +1069,160 @@ The method targets a concrete opportunity: large, well-separated entries can ide
 This gives the presentation a causal sequence: the cost of constructing sparse CUR; the selected diagonal core and its block-matrix approximation; the remaining-block error and inexpensive certificate; then the c-67 comparison at the common block size, tolerance and returned size. A block-matrix figure should establish what is reproduced exactly before introducing the bound. The experiment answers the practical question on c-67: the candidate attains a comparable error with substantially shorter observed construction time.
 
 The scientific contribution being examined is the combination of structure-based selection and a global stopping certificate. Independent-set/matching elimination, diagonal-core inversion and the Schur-complement residual identity are classical ingredients; the primary sources in Section 13.6 should accompany their attribution. The evidence supports a mathematically explicit course-project extension and a strong result on this instance. It does not establish priority for the combination or a speed advantage across sparse matrices. The method's applicability is governed by whether an informative induced matching makes the certificate small, as specified in Section 13.4.
+
+
+## 15. What the saved CUR factors recover
+
+A decomposition of the existing block-250 trial isolates the contribution of its selected rows and columns. This calculation reuses the saved indices and original matrix; it introduces no new selection algorithm, benchmark setting, timing measurement, or formal baseline. Numeric results and input hashes are in `results/iterativecur/single-seed/c67-induced-matching-block250/mechanism-audit.json`.
+
+Keeping only the 1500 selected pivot entries leaves relative Frobenius error 0.007489146465. The saved CUR approximation has error 0.0004875940542. Thus the selected row and column entries carry substantial information beyond those pivots. In the reordered matrix `[D F; B H]`, the normalized norms of F and B are respectively 0.005285429419 and 0.005285329386; CUR reproduces both blocks exactly. The remaining block H has normalized norm 0.0004656650241. Its CUR approximation B D^{-1} F has norm 0.0001446734159, and their difference has norm 0.0004875940542. On this instance the remaining-block correction slightly increases error relative to leaving H zero; the gain over pivot entries comes from reproducing the selected rows and columns.
+
+The requested tolerance is 0.01, so even retaining those pivot entries already meets that tolerance on this matrix. CUR achieves substantially smaller actual error with a rank-at-most-1500 factorization, but this observation does not establish that CUR is needed to meet the original tolerance. This weakens a motivation based solely on reaching that tolerance. The construction-time comparison with the original paper methods remains a measured result; a substantive new-method claim still requires an argument beyond exploiting this instance's concentrated entry energy. Do not claim that predicting the unselected block explains the observed gain. Do not promote pivot-entry retention to a replacement paper baseline or change the original experiment protocol.
+
+
+## 16. Allowing nonzero cross entries: comparison-matrix bound
+
+This is a theoretical candidate analysis, not an implemented replacement or a new-method claim. For a selected core W=D+E, let M=|D^{-1}E| and eta=||M||_infinity<1. The Neumann series implies entrywise
+
+    |W^{-1}| <= (I-M)^{-1}|D|^{-1}.
+
+With p_i=||B[:,i]||_2 and q_i=||F[i,:]||_2/|d_i|, expanding the correction into outer products yields
+
+    ||H-B W^{-1}F||_F <= ||H||_F + p^T(I-M)^{-1}q.
+
+A directly computable sufficient bound is
+
+    ||H||_F + p^T q + ||p||_1 eta/(1-eta) ||q||_infinity.
+
+Indeed, sum the nonnegative Neumann terms of order at least one and bound each infinity norm by eta^k ||q||_infinity. A sharper finite-series bound uses sum_{k=0}^t M^k q plus the vector of constant entries ||M^{t+1}q||_infinity/(1-eta). These exact-arithmetic statements retain all nonzero cross entries and reduce to the diagonal-core bound at E=0. They do not provide a sparse factorization cost bound or a useful selection guarantee.
+
+Independent mathematical review confirmed this derivation and identified substantial overlap with classical diagonally dominant block selection for sparse preconditioning (Saad 2005, already cited in Section 13). The CUR stopping certificate is a different objective, but allowing nonzero selected-core interactions alone does not establish novelty.
+
+Input inspection at the 1500 largest absolute diagonal entries of the unchanged c-67 matrix gives W with 2304 nonzeros, including 804 off-diagonal entries. Computing the off-diagonal sums directly gives eta=1.2033566376887995e-9. Computing them by subtracting the pivot from a total row sum gave 1.2033565762919043e-9; the direct computation is retained. Despite this strong dominance, the normalized diagonal correction bound p^Tq/||A||_F is 2.87626881398. The remaining-block norm is 0.0004672255262 and the additional Neumann tail bound is 0.000001872240. The total sufficient bound is 2.876737912, far above the requested 0.01. Source: `results/iterativecur/single-seed/c67-induced-matching-block250/core-structure-audit.json`.
+
+Thus simply keeping the largest diagonal entries and replacing exact-zero admissibility by diagonal dominance does not produce a certified candidate for this experiment. This calculation does not prove that its actual approximation error fails, since the certificate is only sufficient. It also does not rule out the broader route. The next algorithmic requirement is to control coupling to the unselected rows and columns during selection, alongside selected-core conditioning. A dominance-only selection rule addresses invertibility while leaving that coupling uncontrolled. No baseline, tolerance, or original experiment setting has been changed, and no new construction timing has been measured.
+
+
+## 17. Exact marginal certificate changes and a failed selection rule
+
+For an induced-matching selected core, write the current certificate as sqrt(h)+c, where h=||H||_F^2 and c is the sum of coupling terms. For an eligible new pivot d with remaining off-pivot column and row norms b and f, let s=d^2+b^2+f^2 and t=bf/|d|. Eligibility makes the new row and column zero at the old selected intersection, so old coupling terms are unchanged. Removing the new row and column subtracts exactly s from h. Thus the certificate change is exactly
+
+    Delta = sqrt(h-s)-sqrt(h)+t.
+
+For s>0 it decreases precisely when t < s/(sqrt(h)+sqrt(h-s)). This is an identity, not a guarantee that the resulting greedy selection reaches the target or improves rank.
+
+Evaluating this identity on the saved 1500-pivot sequence gives six strict increases larger than 1e-12 relative to ||A||_F. The maximum increase is 1.216474537566023e-6, at pivot 1379. The final accumulated bound is 0.00366618414694; the coupling sum agrees with the saved constructor value to relative tolerance 1e-12. The final small difference from the directly recomputed bound is subtraction roundoff. Source: `results/iterativecur/single-seed/c67-induced-matching-block250/marginal-bound-audit.json`. Sparse matrix slices were kept two-dimensional to preserve row/column coordinates.
+
+Independent mathematical review supplies a counterexample to accepting only strict one-step decreases. Let Q=[[1,1],[1,1/2]] and A=diag(Q,Q). The empty certificate is sqrt(13/2). A top-left pivot in either block gives sqrt(7/2)+1; an off-diagonal pivot gives sqrt(17/4)+1/2; a lower-right pivot gives sqrt(17/4)+2. All exceed the empty certificate. Nevertheless, selecting one off-diagonal pivot from each block is a valid induced matching and gives certificate sqrt(2)+1, strictly below sqrt(13/2). The selection rule would therefore stop before taking either element of a beneficial group. This is an algebraic counterexample, not a substitute benchmark or empirical result.
+
+Consequently, filtering pivots solely by immediate certificate decrease is not being promoted as a new method. It lacks a progress guarantee and addresses only tiny nonmonotonic changes in the existing c-67 sequence. A mechanism based on joint selection would need to address group benefit and combinatorial cost; it cannot inherit a guarantee from this marginal identity alone. This finding rejects the single-step monotonicity criterion, not the broader research direction.
+
+
+## 18. Joint optimization within a fixed compatible pool
+
+Suppose a fixed pool of N mutually compatible pivots has removed energies s_i>0 and coupling contributions t_i>=0, with h0>=sum_i s_i. For a subset S of cardinality r, its certificate is B(S)=sqrt(h0-sum_S s_i)+sum_S t_i. The identity sqrt(x)=inf_{tau>0}(x/(2tau)+tau/2) gives
+
+    min_{|S|=r} B(S)
+      = inf_{tau>0} [h0/(2tau)+tau/2
+          - max_{|S|=r} sum_{i in S}(s_i/(2tau)-t_i)].
+
+For fixed tau, the maximizing subset contains the r largest scores s_i/(2tau)-t_i. If S* is a global minimizer with positive remaining energy, choose tau*=sqrt(h0-sum_{S*}s_i). Any subset with a strictly better surrogate at tau* would have true certificate no larger than that surrogate, and thus strictly smaller than B(S*), a contradiction. Every tied top-r subset at tau* is also optimal by the same sandwich inequality. If r<N, omitted positive s_i ensure positive remaining energy. If r=N there is only one subset, including the zero-energy boundary case.
+
+Hence an exact finite search is possible by considering ranking intervals of lines lambda*s_i-t_i for lambda>0, where lambda=1/(2tau). There are at most O(N^2) pairwise crossings. This establishes a joint-selection identity, not a practical runtime advantage: naive re-sorting at every crossing costs O(N^3 log N), and even a maintained crossing sweep has potentially quadratic event count. The scalar objective need not be convex, so bisection or local optimization is not an exact substitute. This optimization applies only inside the fixed compatible pool; it does not solve competing induced-matchings selection. Independent mathematical review verified the reduction and boundary conditions. No novelty claim, implementation, or benchmark result follows from it.
+
+Two other mechanisms are under development: cancellation-aware sparse residual-energy evaluation, and computation of the Frobenius-optimal core from sparse Gram structure. The saved C factor has 59 rows shared by multiple selected columns; the transposed R factor has 151 such rows. Their Gram matrices can therefore be expressed as diagonal terms plus updates with respectively 59 and 151 rows. However, the existing left-projection error floor 0.000487545526 is already very close to the candidate error 0.000487594054. Optimizing only the core at the existing indices cannot deliver a substantial accuracy benefit. Any useful application of this structure must justify a better selection mechanism or construction advantage, not promote a tiny fixed-index correction.
+
+
+## 19. Global projection CUR and joint support selection
+
+### 19.1. Limited overlap is selection-dependent
+
+For a sparse factor C, splitting its rows into those with one nonzero and those with multiple nonzeros gives C^T C=Delta+S^T S. If every diagonal entry of Delta is positive, the Woodbury identity reduces the solve to a system of dimension equal to the number of shared rows. This is a standard identity, not a new optimal-core principle. With R treated in the same way, the Frobenius-optimal core is C^dagger A R^dagger and the approximation is P_C A P_R. For nested selected spaces its actual error cannot increase. These facts distinguish global refitting from the earlier failed residual-block projection, but are established mathematics.
+
+The saved selection has shared-row dimensions 59 and 151, whereas the top-1500-diagonal selection has 1420 on both sides. Both have positive private energies, but the latter's smallest private energy is only 0.01914247, versus about 2.05e5 in the saved factors. A direct sparse expansion of C^T A R^T has 583028 scalar terms for the saved selection and 2462789 for the alternative. These are structural operation counts, not construction timings. Thus the small-system advantage cannot be assumed to survive relaxed selection. Source: `gram-structure-audit.json`, reproduced with `python scripts/audit_sparse_cur_mechanism.py`.
+
+Relevant primary sources checked: Voronin and Martinsson (2017), Section 4.3, already discuss least-squares CUR and normal-equation computation, https://users.oden.utexas.edu/~pgm/Pubs/2017_voronin_CUR.pdf . Boutsidis and Woodruff, https://arxiv.org/abs/1405.7910 , establish relative-error CUR algorithms including input-sparsity-time constructions. Ekenta and Gu, https://math.berkeley.edu/~oekenta/Spectrum_Revealing_CUR__MLDM_.pdf , develop spectrum-revealing sparse CUR with pivot exchanges. These sources preclude presenting least-squares CUR, fast sparse CUR, or row/column exchanges alone as the new contribution. A current related column-selection method is Fakih and Grigori, arXiv:2509.03198v3 (July 2026), https://arxiv.org/abs/2509.03198 , using sparse embeddings and rank-revealing selection; its mechanism is distinct from the support-based candidates here. No exhaustive originality conclusion is asserted.
+
+### 19.2. From joint support coverage to original-column/row approximation
+
+For row vertices P and column vertices Q, let A0 equal A except that A[P^c,Q^c] is zeroed. Then rank(A0)<=|P|+|Q| and delta=||A-A0||_F is exactly the square root of uncovered entry energy. The penalized coverage problem
+
+    min_{P,Q} sum_{i notin P,j notin Q} a_ij^2 + lambda(|P|+|Q|)
+
+is a minimum cut: source-to-row capacities lambda, row-to-column capacities a_ij^2, column-to-sink capacities lambda. Rows on the sink side and columns on the source side are selected. The crossing arcs contribute exactly the displayed objective. This is a classical graph construction applied to the candidate objective, not an originality claim. Penalized optimality does not imply exact cardinality or nested sets.
+
+A projection-CUR error bridge can be proved as follows. Suppose exact interpolative representations A0=A0[:,J]X=Y A0[I,:] satisfy X[:,J]=I and Y[I,:]=I. Set C=A[:,J], R=A[I,:], E=A-A0, and let P_C and P_R be orthogonal projections onto the column space of C and row space of R. Since A-CX=E-E[:,J]X, after permuting J first the difference equals E[-X[:,J^c]; I] in its unselected columns and is zero in its selected columns. Thus
+
+    ||(I-P_C)A||_F <= delta alpha_C,
+    alpha_C=sqrt(1+||X[:,J^c]||_2^2).
+
+The analogous row bound uses alpha_R=sqrt(1+||Y[I^c,:]||_2^2). Orthogonality of the two residual components gives
+
+    ||A-P_C A P_R||_F^2
+      = ||(I-P_C)A||_F^2 + ||P_C A(I-P_R)||_F^2
+      <= delta^2 (alpha_C^2+alpha_R^2).
+
+This proves a bound for the globally fitted CUR, not automatically for CW^{-1}R. It transfers structural discarded energy to original row/column approximation, with explicitly visible interpolation factors.
+
+A spanning set can be built without treating P,Q themselves as the CUR indices: take J to contain Q plus a column basis of A[P,Q^c], and I to contain P plus a row basis of A[P^c,Q]. Each has at most |P|+|Q| indices and spans A0 on its respective side. Stable extraction, dependent indices, and the costs of the two panel factorizations and global core still require a specified algorithm. Selecting P,Q directly fails even when delta=0: A=[[0,1],[1,0]], P=Q={1} gives A0=A, but A[:,Q] U A[P,:] cannot recover A for any scalar U.
+
+This branch now has an end-to-end error implication, but not a completed method or experiment. Remaining questions are how to control the interpolation factors at low cost, how to make the selection compatible with additions of 250 original rows and columns, and whether the resulting construction beats the faithful original baselines. No empirical win or historical novelty follows from this derivation.
+
+
+## 20. Incremental skeletons for nested support covers
+
+The missing nested-skeleton property can be established without replacing previous indices. Suppose M_old=M_old[:,J]X and M_new=M_old+UV, with U having d columns. Then
+
+    Z=M_new-M_new[:,J]X=U(V-V[:,J]X),
+
+so rank(Z)<=d. Choose a set T of at most d columns spanning Z. Each selected residual column Z[:,t] equals M_new[:,t] minus a combination of existing selected columns M_new[:,J]. Consequently columns J union T span M_new. The same argument on transposes appends at most d rows while retaining I. The indices refer to original matrix coordinates; their masked-column values vary as the cover changes, whereas final CUR factors always use the original A.
+
+For nested covers, adding d row/column vertices changes the masked approximation by a sum of d rank-one row/column updates. The preceding lemma therefore applies. This resolves the algebraic extension guarantee. A block of 250 new cover vertices needs at most 250 new skeleton indices on each side. It does not imply exactly 250, numerical stability, or cheap extraction. Additional ordinary residual-pivot selections can complete a 250-index block while preserving the projection-error inequality, but their computation must be included and they provide no separate claimed improvement. If the available independent span is exhausted, that event must be handled explicitly rather than disguised by duplicate indices.
+
+A nested cover can instead be built by selecting the row or column with greatest uncovered squared-entry energy. This is ordinary greedy maximum coverage, not a novel primitive. It avoids assuming that penalized minimum cuts at successive lambda values are nested. Its usual coverage guarantee is an additive captured-energy statement; it does not supply a small relative low-rank error guarantee at tolerance 0.01. The actual uncovered energy and interpolation-factor bound from Section 19 must still determine acceptance. This specifies a potential algorithmic route; it is not yet implemented or timed.
+
+A useful lower bound rules out one hoped-for benefit on c-67. Any total of k covered row/column vertices covers at most k diagonal positions. Thus every such masked approximation has relative error at least the normalized norm of the diagonal entries after removing the k largest magnitudes. At k=1250 this lower bound is 0.03030578849, exceeding 0.01. At k=1500 it is 3.877683634e-8, which alone makes no claim about the remaining off-diagonal energy. Source: `coverage-lower-bound-audit.json`. This is a lower bound for support coverage, not for arbitrary rank-k approximation or all CUR methods. It rules out certification at 1250 covered vertices on this input; a worthwhile candidate must instead justify low construction cost and stable selection at sufficient size.
+
+
+## 21. Executed coverage and static-skeleton feasibility checks
+
+The candidate selection diagnostic is now implemented in `scripts/audit_support_coverage.py`. It uses the unchanged c-67 input and greedily selects the largest remaining squared-entry energy among row and column vertices. Exact ties prefer rows, then the smallest original index. Direct remaining-submatrix norms are recorded at 250-vertex intervals. This is not a complete CUR constructor, and covered-vertex counts are not reported as measured CUR ranks.
+
+| Covered vertices | Rows / columns | Relative uncovered norm |
+|---|---|---:|
+| 250 | 250 / 0 | 0.5473758436 |
+| 500 | 500 / 0 | 0.3315611837 |
+| 750 | 750 / 0 | 0.1916496657 |
+| 1000 | 1000 / 0 | 0.09055673712 |
+| 1250 | 1250 / 0 | 0.03080344827 |
+| 1500 | 1334 / 166 | 0.003815101331 |
+
+At the final cover, the column-extraction panel contains 3817 nonzeros and only 2525 active columns; the row-extraction panel contains 332 nonzeros and 173 active rows. `scripts/audit_coverage_skeleton.py` applies ordinary column-pivoted QR to these compressed panels. Both have full respective ranks 1334 and 166 under the recorded floating-point rank check. The resulting original-matrix skeleton has 1500 distinct rows and 1500 distinct columns. Minimum absolute QR pivots are 365.0706 and 16527.5317, respectively.
+
+The off-identity interpolation coefficient Frobenius norms are 0.7161436816 and 4.019898079e-14. Using the proven spectral-norm bound with these Frobenius upper bounds gives relative projection error certificate 0.006047701919. A normalized-Gram global projection core gives directly evaluated relative error 0.0005142926469. Evaluation forms only the 2691-by-2691 active output rectangle and adds the norm of input entries outside it; it does not rely on subtracting two nearly equal full energies. Its normalized normal-equation residual is 2.71822345e-16. C and R each contain 4315 nonzeros.
+
+Results, selected vertices, skeleton indices and source hashes are in `results/iterativecur/analysis/c67-support-coverage/`. Commands:
+
+    python scripts/audit_support_coverage.py
+    OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 python scripts/audit_coverage_skeleton.py
+
+This demonstrates a feasible final skeleton and useful error certificate on the actual input. It does not establish nested per-block skeletons, full-constructor runtime, or superiority over any baseline. A MATLAB incremental candidate is being implemented separately, with exactly 250 new original rows and columns required at each successful block. Rank-deficient updates will be explicit failures in this first prototype; they will not be padded or silently accepted. Its original-author error evaluation and all algorithmic construction costs will remain in the same places as prior candidate trials. No new performance claim is authorized by the static diagnostic alone.
+
+
+## 22. Complete incremental coverage-CUR trial and presentation
+
+The frozen MATLAB constructor completed six nested blocks of exactly 250 original rows and 250 original columns. The complete constructor took 3.3458953 seconds; original-author error evaluation returned relative Frobenius error 0.000514292646905118. Including the evaluation, the trial took 77.5599185 seconds. The comparison to the original IterativeCUR ten-call median is an observed construction-time ratio of 3.126238783, with 10.20482186% higher attained error. Both outputs use 1500 rows/columns and satisfy the same requested tolerance0.01. Baseline source/data hashes and timing boundaries were independently audited.
+
+The acceptance bound is 0.006047701918983525, including directly measured accumulated ID defects of absolute norms3.553584409262147e-11 and6.18371119817795e-26. Every saved index prefix was checked for retention, uniqueness and exact250 additions. Results and frozen sources: `results/iterativecur/single-seed/coverage-projection-launch2/c67-coverage-projection-single/`. An earlier launch failed before any experiment because MATLAB startup changed its working directory; its terminal failure record is preserved in the sibling `coverage-projection/` directory. The portable runner now passes the absolute driver path, translating it for a Windows executable launched through WSL.
+
+The complete pipeline differs from induced matching and from recycled-sketch selection: it uses entry-energy coverage, low-rank mask updates, nested interpolative decompositions, and one global projection core. Independent scientific review found this a meaningful algorithmic candidate and confirmed the comparison, while retaining the unresolved historical-priority question. The current dense core has2.25million values, so storage compression is not its demonstrated benefit.
+
+The canonical slides and report now present this pipeline with the original paper baselines. Seven slides follow the task, dense selection sketch, covered-matrix rank bound, original-index extraction, incremental updates, stopping bound, and observed comparison. The planned allocation is405seconds plus15seconds transition margin. Independent flow and visual reviews corrected undefined coefficients, an overlapping arrow label, the result callout, and a report figure interrupting a paragraph. Scientific review made the identity-column assumptions explicit in the error proposition and removed an unsupported inference from final sparsity to intermediate panel sizes. Compilation and these reviews are recorded checks, not a declaration that all project requirements are satisfied.
+
+## Complete-construction prior-art comparison
+
+Two independent reviews inspected coverage/sparse CUR and incremental ID predecessors. No inspected method duplicates the full construction: joint row–column uncovered-entry energy selection, a rank-bounded masked proxy, nested incremental IDs, and error transfer to original-matrix projection CUR. Closest comparisons include CMD (norm-weighted samples), RBRP (projection-residual sampling and local CPQR), RPLU (squared Schur-complement sampling), online randomized ID (streaming sketch and coefficient updates), and DEIM-induced CUR (approximate singular-subspace selection). The contribution is the combined construction; its QR, ID and least-squares tools retain their attribution. Related Work now states these mechanisms explicitly.
+
+## Ten-call result and presentation integration
+
+The frozen coverage constructor completed all ten calls. Median construction time is 3.0477815 s (2.7461341–3.3458953 s), versus IterativeCUR 10.46006765 s: ratio 3.43202675. All calls return identical 1500-row/column selections in six nested 250 blocks and error 0.000514292646905118. Independent review recomputed these quantities from the raw CSVs and verified all certificates. Total trial time including original error evaluation is 765.7081566 s. Seven slides now use ten-call medians, explain the coverage-rank-to-index connection, identify the small residual factor, and use a relative-error bound. Report adds reduced-coordinate matrix action and complete-combination related work; eight pages including references. Goal remains active.

@@ -144,8 +144,14 @@ def main():
             continue
         state.update(status='running', started_utc=datetime.now(timezone.utc).isoformat())
         save(destination / 'execution-state.json', state)
-        # Run from the driver directory, avoiding host-specific absolute MATLAB paths.
-        command = [executable, '-batch', "run('" + driver.name + "')"]
+        # Startup scripts may change MATLAB's current directory. Resolve the
+        # driver explicitly, including WSL-to-Windows executable launches.
+        matlab_driver = str(driver)
+        if platform.system() == 'Linux' and executable.lower().endswith('.exe'):
+            matlab_driver = subprocess.check_output(
+                ['wslpath', '-w', str(driver)], text=True).strip()
+        command = [executable, '-batch',
+                   "run('" + matlab_driver.replace("'", "''") + "')"]
         started = time.monotonic()
         with (destination / 'launcher.log').open('wb') as log:
             try:

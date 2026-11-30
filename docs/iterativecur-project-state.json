@@ -1,6 +1,6 @@
 {
   "objective": "Develop a mathematically substantive new method, evaluated in the exact experiments of IterativeCUR against faithful s-LUPP, SVDSketch and IterativeCUR implementations; prepare a seven-minute presentation and report satisfying implementation, application and theory requirements.",
-  "phase": "draft_report_and_slide_review",
+  "phase": "ten_call_results_and_presentation_review",
   "paper": {
     "arxiv": "2509.21963",
     "version": "v2",
@@ -22,7 +22,6 @@
     "accurate attribution; paper-standard reasoning and experiment reporting",
     "fair baselines and setup-inclusive timing",
     "actual completed times; no arbitrary wall-time cap; explicitly retain failures",
-    "increasing matrix sizes and multiple sketch/block sizes",
     "exact independent approximation-error audits; heuristic stopping is not a certificate",
     "seven-minute presentation; no backup pages; understandable without notes; concise standard terminology",
     "matrix-centered figures and readable tables; preserve data provenance",
@@ -33,11 +32,12 @@
     "Keep existing baseline algorithms fixed; do not strengthen baselines.",
     "Use the exact paper experiments, data, dimensions, parameters, stopping rules, repetitions and metrics; record any unavailable matching condition.",
     "Candidate failure requires analysis and another substantive candidate; do not infer route failure from a few failed candidates.",
-    "New method must demonstrate advantage against paper baselines and IterativeCUR; do not select favorable custom settings to claim a win."
+    "New method must demonstrate advantage against paper baselines and IterativeCUR; do not select favorable custom settings to claim a win.",
+    "Current experiment scope: c-67, ten candidate calls completed; Bayer01 stays on hold."
   ],
   "current_tasks": {
-    "root": "Revised report and seven-slide draft now describe block250 diagonal-intersection candidate; inspecting finalrender and preserving scope/attribution.",
-    "reviews": "Scientific report review repairednotationandmechanisticcausality; slideflowreview repairedcoredefinition, selectioncondition andboundderivation."
+    "root": "Integrate verified ten-call results and review revised presentation and report.",
+    "reviews": "Full-combination prior art, seven-slide flow, and application review completed; local repairs integrated."
   },
   "acceptance_verified": false,
   "experiments_started": true,
@@ -62,25 +62,26 @@
       "Numerical-deficiency truncation"
     ]
   },
-  "next_action": "Inspect revised renders and share reviewable drafts; newmethodnovelty and performancegenerality remain unestablished.",
+  "next_action": "Inspect final rendered results page and aligned report, archive evidence and publish changes.",
   "system_goal": "New IterativeCUR goal active; previous Schur slide goal cleared by user.",
   "deliverables": {
     "slides_source": "docs/iterativecur-slides.tex",
     "report_source": "docs/iterativecur-report.tex",
-    "status": "Revised draft; no project acceptance declaration",
+    "status": "Coverage-CUR revised draft; project acceptance not declared",
     "presentation_minutes": 7,
     "presentation_pages": 7,
-    "report_pages": 6,
+    "report_pages": 8,
     "slide_seconds": [
-      40,
-      55,
-      65,
-      85,
+      35,
       45,
-      80,
-      35
+      60,
+      70,
+      65,
+      60,
+      70
     ],
-    "notes_required": false
+    "notes_required": false,
+    "title": "Rank-Adaptive CUR from Sparse Matrix Structure"
   },
   "full_paper_read": {
     "coverage": "All 27 pages, Sections 1\u20136 and references; text read sequentially by root.",
@@ -180,5 +181,43 @@
     "actual_error_must_be_reported": true,
     "earlier1311_results": "preserved exploratory evidence only; not accepted matchedcomparison"
   },
-  "user_comparison_preference": "User accepts4.48% actualerrorgap as sameorder; block250 andcount1500 remainmandatory. Strongfirsttrial isnot sufficientmethodacceptance; noengineeringtricks."
+  "user_comparison_preference": "User accepts4.48% actualerrorgap as sameorder; block250 andcount1500 remainmandatory. Strongfirsttrial isnot sufficientmethodacceptance; noengineeringtricks.",
+  "candidate_mechanism_audit": {
+    "analysis": "docs/iterativecur-candidate-analysis.md sections15-17",
+    "reproduce": "python scripts/audit_sparse_cur_mechanism.py",
+    "finding": "Saved pivot entries alone meet requested tolerance; exact row/column recovery explains most additional accuracy. Dominance-only and one-step monotonic-certificate rules do not resolve contribution gap."
+  },
+  "coverage_projection_candidate": {
+    "status": "ten_full_trials_completed",
+    "source": "research/iterativecur/coverage_projection_cur.m",
+    "diagnostics": "results/iterativecur/analysis/c67-support-coverage/",
+    "static_final_error": 0.0005142926469051172,
+    "static_final_bound": 0.006047701918983517,
+    "construction_time_measured": true,
+    "nested_block_selection_verified": true,
+    "result_directory": "results/iterativecur/single-seed/coverage-projection-launch2/c67-coverage-projection-single",
+    "actual_error": 0.000514292646905118,
+    "additional_calls": {
+      "requested": 9,
+      "directory": "results/iterativecur/repeats/coverage-projection/c67-coverage-projection-nine",
+      "session_id": 56331,
+      "status": "completed"
+    },
+    "construction_seconds_initial": 3.3458953,
+    "construction_seconds_median": 3.0477815,
+    "novelty_assessment": "Complete combination contribution supported by two independent nearest-prior-art reviews; no matching complete construction found."
+  },
+  "prior_art_review": {
+    "status": "two independent full-pipeline comparisons completed",
+    "finding": "No inspected method duplicates joint energy coverage, incremental proxy IDs and coverage-to-projection-CUR error control. Combination is the proposed contribution.",
+    "closest_methods": [
+      "CMD (2007)",
+      "RBRP (2024 preprint version 5)",
+      "RPLU (2026)",
+      "Online randomized ID (2025)",
+      "DEIM-induced CUR (2016)"
+    ],
+    "report_section": "Relation to existing work"
+  },
+  "ten_call_results": "results/iterativecur/coverage-comparison.json"
 }

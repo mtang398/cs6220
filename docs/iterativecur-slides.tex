@@ -17,107 +17,131 @@
 \setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/\inserttotalframenumber}\hspace{.65cm}\vspace{.15cm}}
 \newcommand{\source}[1]{\par\vspace{.08cm}{\fontsize{7}{8}\selectfont\color{muted}#1\par}}
 \newcommand{\takeaway}[1]{\vspace{.12cm}\begin{beamercolorbox}[sep=7pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
-\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/sparse-figures/#1.pdf}}
-\title{CUR Approximation with a Diagonal Intersection}
+\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/coverage-figures/#1.pdf}}
+\title{Rank-Adaptive CUR from Sparse Matrix Structure}
 \author{CS 6220 Course Project}
 \date{Fall 2026}
 \begin{document}
-
-\begin{frame}{Constructing a compact representation of a sparse matrix}
-\vspace{.1cm}
+\begin{frame}{Select original rows and columns to a prescribed accuracy}
 \[
- \underbrace{A}_{\text{sparse input}}\ \approx\
- \underbrace{C}_{\text{selected columns}}\,
- \underbrace{U}_{\text{small core}}\,
- \underbrace{R}_{\text{selected rows}}
+ \underbrace{A}_{\text{input matrix}}\ \approx\
+ \underbrace{C}_{\text{columns of }A}\qquad
+ \underbrace{U}_{\text{coefficient matrix}}\qquad
+ \underbrace{R}_{\text{rows of }A}
 \]
-\vspace{.12cm}
+\vspace{.08cm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.47\linewidth}
-\textbf{Application: c-67}\par\medskip
-\small Matrix from nonlinear optimization\par\smallskip
+\textbf{A real sparse problem}\par\medskip
+\small c-67: a matrix from nonlinear optimization\par\smallskip
 $57{,}975\times57{,}975$\par\smallskip
 530,229 nonzero entries
 \end{column}
 \begin{column}{.49\linewidth}
-\textbf{Accuracy requirement}\par
-\[
- \frac{\|A-CUR\|_F}{\|A\|_F}\leq\varepsilon
-\]
-\small $\varepsilon=0.01$; the Frobenius norm combines squared entry errors.
+\textbf{Accuracy target: $\varepsilon=0.01$}\par
+\[\frac{\|A-CUR\|_F}{\|A\|_F}\leq\varepsilon\]
+\small Frobenius norm: square root of the sum of squared entries.\par\smallskip
+Grow the subsets until the target is met.
 \end{column}
 \end{columns}
-\takeaway{Can sparse structure make the factors inexpensive to construct?}
-\source{SuiteSparse, Schenk\_IBMNA/c-67. Published task: Pritchard et al., IterativeCUR, \S5.1 (2026).}
+\takeaway{Construct an accurate CUR while keeping selection inexpensive.}
+\source{SuiteSparse: Schenk\_IBMNA/c-67. Published experiment: Pritchard et al., IterativeCUR, \S5.1 (2026).}
 \end{frame}
 
-\begin{frame}{Sparse structure can simplify the selected intersection}
-\small $C=A[:,J]$, $R=A[I,:]$; the intersection is $W=A[I,J]$, with $U=W^{-1}$ when nonsingular.
-\par\smallskip\small IterativeCUR selects from a small random projection of the residual and factors the growing intersection.\par
-\begin{center}\fig{selected-structure}{.39}\end{center}
-\small On c-67, 99.9944\% of squared Frobenius norm lies on the diagonal.
-\takeaway{Seek informative rows and columns whose intersection is diagonal.}
-\source{Actual c-67 input and the 1500-by-1500 intersection selected by the candidate. Input colors show nonzero counts per spatial bin.}
-\end{frame}
-
-\begin{frame}{Keep the selected intersection diagonal}
-\begin{columns}[c,onlytextwidth]
-\begin{column}{.48\linewidth}
-\begin{tikzpicture}[x=.75cm,y=.75cm]
-\draw[step=1,muted!30] (0,0) grid (5,4);
-\fill[teal!18] (0,3) rectangle (5,4);
-\fill[teal!18] (0,1) rectangle (5,2);
-\fill[teal!18] (1,0) rectangle (2,4);
-\fill[teal!18] (3,0) rectangle (4,4);
-\draw[step=1,muted!30] (0,0) grid (5,4);
-\node[teal] at (1.5,3.5) {$d_1$};
-\node[teal] at (3.5,1.5) {$d_2$};
-\node[warm] at (3.5,3.5) {$0$};
-\node[warm] at (1.5,1.5) {$0$};
-\node at (1.5,4.4) {$j_1$};\node at (3.5,4.4) {$j_2$};
-\node at (-.4,3.5) {$i_1$};\node at (-.4,1.5) {$i_2$};
-\end{tikzpicture}
-\end{column}
-\begin{column}{.48\linewidth}
-\small Consider nonzeros in decreasing magnitude.\par\medskip
-Accept $(i,j)$ only when, for every selected $(i_k,j_k)$,
-\[a_{i,j_k}=a_{i_k,j}=0.\]
-\[
- D=A[I,J]=\begin{bmatrix}d_1&0\\0&d_2\end{bmatrix}
-\]
-\[
- \widehat A=A[:,J]\,D^{-1}\,A[I,:]
-\]
-\end{column}
-\end{columns}
-\takeaway{The core solve uses scalar reciprocals. Add 250 rows and columns per iteration.}
-\source{Schematic selection rule. This is an induced matching in the sparsity graph. Independent-set elimination: Duff--U\c{c}ar (2009); Saad (2005).}
-\end{frame}
-
-\begin{frame}{All approximation error lies in the remaining block}
-\small Reorder selected rows and columns first: $D$ is their diagonal intersection.
-\begin{center}\fig{matrix-blocks}{.31}\end{center}
-\[BD^{-1}F=\sum_k b_k f_k/d_k.\]
-\[
- \|A-CUR\|_F\leq
- \underbrace{\|H\|_F}_{\text{remaining block}}
- +\underbrace{\sum_k\frac{\|b_k\|_2\,\|f_k\|_2}{|d_k|}}_{\text{coupling correction}}
-\]
-\small $b_k$: column $k$ of $B$; $f_k$: row $k$ of $F$; $U=D^{-1}$.
-\source{The bound follows from the triangle inequality and $\|b_k f_k\|_F=\|b_k\|_2\|f_k\|_2$.}
-\end{frame}
-
-\begin{frame}{Check the bound after each block of 250 additions}
-\begin{center}\fig{error-bound}{.60}\end{center}
-\small Six completed blocks: 1500 selected rows and columns.\par
-\source{Same requested tolerance $0.01$ and block size 250 as the published c-67 experiment. Measured error is evaluated independently at the final output.}
-\end{frame}
-
-\begin{frame}{Comparable error with a shorter observed construction time}
-\small Same c-67 matrix, tolerance $0.01$ and block size 250.
-\vspace{.22cm}
+\begin{frame}{Sparse input can produce a dense selection sketch}
+\small IterativeCUR multiplies by a Gaussian random matrix $S$, then recycles $SA$ to select from the residual.
 \begin{center}
-\renewcommand{\arraystretch}{1.18}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[fill=wash,draw=muted!60] (0,0) rectangle (2.2,2.2);
+\foreach \x in {.2,.45,.7,.95,1.2,1.45,1.7,1.95}{\fill[teal] (\x,2.2-\x) circle (.045);}
+\foreach \x/\y in {.3/.8,.6/1.8,1.1/.4,1.7/1.2,.9/1.5,1.9/.5}{\fill[ink] (\x,\y) circle (.035);}
+\node at (1.1,2.55) {$A$: sparse};
+\node[font=\small] at (1.1,-.4) {530,229 nonzeros};
+\draw[->,thick,muted] (2.7,1.1) -- (4.1,1.1) node[midway,above] {$S$};
+\draw[fill=teal!25,draw=teal] (4.6,.65) rectangle (8.6,1.55);
+\node at (6.6,2.55) {$SA$: dense};
+\node[font=\small] at (6.6,1.1) {$275\times57{,}975$};
+\node[font=\small] at (6.6,-.4) {15,943,125 entries};
+\end{tikzpicture}
+\end{center}
+\takeaway{Can the locations and magnitudes of nonzeros guide selection directly?}
+\source{Author implementation: sketch height $\lceil1.1b\rceil$, with block size $b=250$. Diagram is schematic. Pritchard et al. (2026).}
+\end{frame}
+
+\begin{frame}{Cover large entries with rows and columns}
+\small An entry is covered when its row \emph{or} its column is selected.\par\smallskip
+Choose the row or column with the largest uncovered sum of squared entries.
+\begin{center}\fig{coverage-blocks}{.38}\end{center}
+{\footnotesize\color{muted} Covered rows and columns are reordered first.}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\[\operatorname{rank}(M)\leq p+q\]
+\small $p$ covered rows and $q$ covered columns give at most $p+q$ rank-one terms.
+\end{column}
+\begin{column}{.47\linewidth}
+\[\delta=\|E\|_F=\|A-M\|_F\]
+\small The uncovered entries give an explicit approximation error.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Use the covered matrix to select rows and columns of $A$}
+\small Column-pivoted QR selects up to $p+q$ spanning rows and columns of $M$.\\
+Indices: $I,J$. Interpolation coefficients: $X,Y$.
+\[M=M[:,J]X=Y M[I,:].\]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=2.5cm,minimum height=1.05cm] (a) at (0,0) {Covered matrix $M$};
+\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=2.1cm,minimum height=1.05cm] (b) at (4,0) {Indices $I,J$};
+\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=3.2cm,minimum height=1.05cm] (c) at (8.3,0) {$C=A[:,J],\ R=A[I,:]$};
+\draw[->,thick,muted] (a) -- (b);
+\draw[->,thick,muted] (b) -- (c) node[midway,below=5pt,font=\scriptsize] {From $A$};
+\end{tikzpicture}
+\end{center}
+\small Choose $U$ by least squares to minimize $\|A-CUR\|_F$.
+\takeaway{Cover: 1334 rows + 166 columns\quad$\longrightarrow$\quad CUR: 1500 rows + 1500 columns.}
+\source{Interpolation selects the indices; the returned factors contain original matrix entries. Least-squares CUR: Voronin--Martinsson (2017).}
+\end{frame}
+
+\begin{frame}{Extend the selection through small matrix factorizations}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[fill=wash,draw=teal] (0,0) rectangle (2.2,2.1);
+\node at (1.1,1.05) {$M_{\rm old}$};
+\node at (2.65,1.05) {$+$};
+\draw[fill=teal!25,draw=teal] (3.15,0) rectangle (3.65,2.1);
+\draw[fill=teal!25,draw=teal] (3.9,1.6) rectangle (6.1,2.1);
+\node at (3.4,-.35) {$L$};\node at (5,1.15) {$V$};
+\node[font=\scriptsize] at (3.4,2.4) {250 columns};
+\node[font=\scriptsize] at (5,.65) {250 rows};
+\node at (6.65,1.05) {$=$};
+\draw[fill=wash,draw=teal] (7.2,0) rectangle (9.4,2.1);
+\node at (8.3,1.05) {$M_{\rm new}$};
+\end{tikzpicture}
+\end{center}
+\small Adding 250 covered row/column positions gives $\operatorname{rank}(LV)\leq250$.
+\par\medskip
+Subtract the old interpolation; select new indices by pivoted QR on a residual factor with at most 250 rows. Repeat for row selection.
+\takeaway{Six blocks on c-67: 250 new rows and 250 new columns per block.}
+\source{The rank-update argument guarantees at most 250 necessary additions; each update in this experiment has full rank 250.}
+\end{frame}
+
+\begin{frame}{Connect uncovered energy to the final CUR error}
+\small For exact interpolation,
+\[
+ \frac{\|A-CUR\|_F}{\|A\|_F}\leq
+ \frac{\delta}{\|A\|_F}\,\sqrt{2+\|X_{\rm off}\|_F^2+\|Y_{\rm off}\|_F^2}.
+\]
+\small ``off'': coefficients for unselected columns and rows.
+\begin{center}\fig{coverage-progress}{.46}\end{center}
+\source{Six completed-block checks. The implemented bound also includes the measured interpolation residuals. Final CUR error is evaluated with the original author code.}
+\end{frame}
+
+\begin{frame}{Faster construction on the published c-67 experiment}
+\small Target $\varepsilon=0.01$; block size 250. Outputs: 1500 SVD components or CUR rows/columns.
+\vspace{.05cm}
+\begin{center}
+\renewcommand{\arraystretch}{1.08}
 \begin{tabular}{lrrr}
 \toprule
 Method & Construction (s) & Relative error & Calls\\
@@ -125,30 +149,14 @@ Method & Construction (s) & Relative error & Calls\\
 SVDSketch & 101.636 & $4.687\times10^{-4}$ & 10\\
 s-LUPP & 14.857 & $4.669\times10^{-4}$ & 10\\
 IterativeCUR & 10.460 & $4.667\times10^{-4}$ & 10\\
-\textcolor{teal}{CUR with diagonal core} & \textcolor{teal}{0.364} & $4.876\times10^{-4}$ & 1\\
+\textcolor{teal}{Proposed method} & \textcolor{teal}{3.048} & $5.143\times10^{-4}$ & 10\\
 \bottomrule
 \end{tabular}
 \end{center}
-\small SVDSketch: randomized SVD. s-LUPP: LU selection on a random sketch.\par\smallskip
-All outputs contain 1500 components or selected rows and columns.
-\takeaway{Candidate error is 4.5\% higher than IterativeCUR; the observed time ratio is 28.8.}
-\source{Baselines: medians of ten author-code calls. Candidate: one deterministic call. Construction includes all method operations; subsequent error evaluation is excluded for every method.}
-\end{frame}
-
-\begin{frame}{The useful structure is a small, informative diagonal core}
-\begin{center}\fig{matrix-blocks}{.35}\end{center}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.47\linewidth}
-\textbf{What makes construction cheap}\par\smallskip
-\small Sparse selection and scalar core solves.\par\smallskip
-13,189 values in $C$, $R$ and $D$ on c-67.
-\end{column}
-\begin{column}{.49\linewidth}
-\textbf{What makes it accurate}\par\smallskip
-\small The remaining block and coupling correction are small enough to meet the bound.
-\end{column}
-\end{columns}
-\takeaway{Sparse support can guide both CUR construction and its error control.}
-\source{Value count excludes sparse indices. Theory: sufficient Frobenius bound; success depends on the selected structure. Literature: IterativeCUR (2026), sparse LU tournament pivoting (Grigori et al., 2016). AI assistance: OpenAI Codex.}
+\small Medians of ten calls per method.
+\par\smallskip\footnotesize SVDSketch: randomized SVD. s-LUPP: LU selection on a random sketch.
+\small 3.43$\times$ observed construction speedup; 10.2\% higher attained error.
+\takeaway{Coverage and incremental interpolation enable accurate CUR construction directly from sparse entries.}
+\source{Comparison with IterativeCUR. All construction operations included; final error evaluation excluded. Pritchard et al. (2026). AI assistance: OpenAI Codex.}
 \end{frame}
 \end{document}
