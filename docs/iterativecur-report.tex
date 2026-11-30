@@ -23,7 +23,7 @@ CUR approximations retain original rows and columns, allowing their factors to i
 \section{Low-rank approximation from sparse matrix entries}
 Low-rank approximation represents a large matrix $A\in\R^{m\times n}$ through a smaller set of directions. CUR decompositions retain original columns and rows, preserving their interpretation as measured variables or model equations and allowing the factors to inherit input sparsity. The computational task is to construct these approximations efficiently at a specified accuracy or output size.
 
-The three reference methods use random projections in different ways \cite{iterativecur}. SVDSketch expands an orthonormal basis $Q$ using random samples of the matrix, then computes an SVD of $Q^TA$ to form the approximation. Its rank grows until an error criterion or the specified rank cap is reached. Sketched LU with partial pivoting (s-LUPP) instead takes a prescribed rank: LU pivoting selects columns from a Gaussian sketch, then selects rows from those original columns to form a CUR approximation.
+The three reference methods use random projections in different ways. SVDSketch \cite{svdsketch,yuFixedPrecision} expands an orthonormal basis $Q$ using random samples of the matrix, then computes an SVD of $Q^TA$ to form the approximation. Its rank grows until an error criterion or the specified rank cap is reached. Sketched LU with partial pivoting (s-LUPP) \cite{dongMartinsson} instead takes a prescribed rank: LU pivoting selects columns from a Gaussian sketch, then selects rows from those original columns to form a CUR approximation.
 
 IterativeCUR selects columns from a recycled sketch of the current approximation residual and uses corresponding residual columns to select rows \cite{iterativecur,iterativecurcode}. Reusing the sketch and updating the factors makes adaptive construction efficient. The residual guides each selection toward directions that the current approximation has not captured.
 
@@ -43,15 +43,7 @@ Connected-Component CUR (CC-CUR) scans original nonzero entries in decreasing ma
 
 Our experiments measure complete construction time and attained relative Frobenius error against the original IterativeCUR baselines. The measured time differences compare whole algorithms, including their different selection, factorization, and error-assessment procedures. A separate comparison in Section~\ref{sec:diagonal} examines the role of allowing coupled selections within CC-CUR.
 
-We study matrix approximation on three inputs from the IterativeCUR experiments \cite{iterativecur}. Their applications span nonlinear optimization, an economic model, and chemical process simulation. At the matrix level, the approximation provides a reduced representation of the linear action:
-\begin{equation}
- Ax\approx C\bigl(W^{-1}(Rx)\bigr),\qquad
- \norm{(A-\widehat A)x}_2\leq\norm{A-\widehat A}_F\norm{x}_2.
- \label{eq:action}
-\end{equation}
-For a concrete application, G7Jac200 is a Jacobian from an economic model \cite{g7source}. If $f(x)$ denotes the model equations, a small change $h$ in the variables produces the linearized response $f(x+h)-f(x)\approx J(x)h$. A cross approximation of $J(x)$ represents this response as $C W^{-1}R h$: selected rows retain the derivatives of selected model equations, and selected columns retain derivatives with respect to selected variables. Equation~\eqref{eq:action} bounds the error in this linearized response for any $h$. Small components of $W$ separate the coupling calculation into independent systems.
-
-Our measurements concern the construction of this representation and its matrix error. The error criterion is relative Frobenius error, $\norm{A-\widehat A}_F/\norm A_F$, where $\norm A_F^2=\sum_{ij}a_{ij}^2$.
+The error criterion in our experiments is relative Frobenius error, $\norm{A-\widehat A}_F/\norm A_F$, where $\norm A_F^2=\sum_{ij}a_{ij}^2$.
 
 \section{Connected-Component CUR}
 \subsection{Connected components of the selected coordinates}
@@ -191,30 +183,6 @@ Construction time includes entry sorting, pair selection, factor updates, stoppi
 
 We run the same deterministic CC-CUR constructor five times on each matrix. Baselines have ten calls per method on c-67 and five on both G7Jac200 and Bayer01. Each batch starts its random stream at seed~3; these are repeated calls, not independent-seed experiments. CC-CUR returns identical selected indices, bounds, and errors across its five calls on each matrix. Table~\ref{tab:results} reports the median and full observed range of construction times, retaining every call in each batch.
 
-\subsection{Accuracy gained by retaining couplings}
-\label{sec:diagonal}
-We compare CC-CUR with the diagonal restriction of the same decreasing-magnitude selection rule. The restricted construction accepts $(i,j)$ only if $A[i,J]=0$ and $A[I,j]=0$, so every selected component is a singleton. Both constructions check stopping after each 250 accepted pairs. The comparison therefore changes which pairs can be selected while preserving the checkpoint interval. On G7Jac200, both use the same rank-500 cap, threshold, input matrix, and original error evaluator. The diagonal variant is implemented separately with scalar factors and a scalar correction bound.
-
-\begin{table}[htbp]
-\centering
-\caption{Diagonal selection and CC-CUR at matching output counts. Diagonal times are individual calls; CC-CUR times are medians of the five-call batches in Table~\ref{tab:results}. Errors are actual relative Frobenius errors.}
-\label{tab:diagonal}
-\small
-\begin{tabular}{llrrrr}
-\toprule
-Matrix & Construction & Pairs & Time (s) & Error & Calls\\
-\midrule
-c-67 & Diagonal restriction & 1500 & 0.364 & $4.8759\!\times\!10^{-4}$ & 1\\
- & CC-CUR & 1500 & 2.630 & $4.6548\!\times\!10^{-4}$ & 5\\
-\midrule
-G7Jac200 & Diagonal restriction & 500 & 0.245 & 0.249821 & 1\\
- & CC-CUR & 500 & 1.129 & 0.173260 & 5\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-On G7Jac200, permitting component mergers changes the selected pairs and reduces error by 30.65\% at the same count. Its error approaches the IterativeCUR result while retaining a lower median construction time. The diagonal construction itself is faster in the recorded calls and uses scalar factors and stricter selection checks. On c-67, the diagonal restriction already satisfies the requested tolerance and is substantially faster than CC-CUR. Allowing couplings therefore broadens the selection rule at an additional construction cost; the accuracy benefit depends on the matrix.
-
 \Needspace{24\baselineskip}
 \subsection{Construction time and attained accuracy}
 \begin{table}[H]
@@ -247,9 +215,33 @@ Bayer01 & SVDSketch & 23.206 & 21.584--23.926 & $7.7652\!\times\!10^{-4}$ & 5\\
 
 On c-67, the construction returns 1500 pairs and attains the requested tolerance in every call. Its median time of 2.630 seconds gives a speedup of 3.98 relative to IterativeCUR, with an attained error 0.26\% below the IterativeCUR median. On Bayer01, it returns 500 pairs with median construction time 1.020 seconds and error $7.5389\times10^{-4}$, compared with IterativeCUR medians of 4.314 seconds and $7.6041\times10^{-4}$.
 
-On G7Jac200, CC-CUR has median construction time 1.129 seconds versus 3.949 seconds for IterativeCUR, while its error is 0.22\% above the IterativeCUR median. IterativeCUR errors range from 0.171580 to 0.175205 across its five calls; the deterministic component result is 0.173260. SVDSketch attains the smallest error, 0.153524, at a median time of 23.357 seconds. Thus the observed construction-time reduction preserves similar CUR accuracy, while SVD gives a more accurate rank-500 approximation on this matrix. All four methods reach the fixed-rank cap before attaining the specified thresholds on both G7Jac200 and Bayer01.
+On G7Jac200, CC-CUR has median construction time 1.129 seconds versus 3.949 seconds for IterativeCUR, while its error is 0.22\% above the IterativeCUR median. IterativeCUR errors range from 0.171580 to 0.175205 across its five calls; the deterministic component result is 0.173260. SVDSketch attains the smallest error, 0.153524, at a median time of 23.357 seconds. Thus the observed construction-time reduction preserves similar CUR accuracy, while SVD gives a more accurate rank-500 approximation on this matrix. All four methods return rank-500 approximations on G7Jac200 and Bayer01; none attains the configured error threshold.
 
 Construction times vary across repeated calls. CC-CUR ranges from 2.450 to 3.776 seconds on c-67, 1.006 to 2.851 seconds on G7Jac200, and 0.902 to 1.615 seconds on Bayer01. The first call is the slowest of the five on each matrix and is included in every reported median and range.
+
+\subsection{Ablation study: component size}
+\label{sec:diagonal}
+We compare CC-CUR with the diagonal restriction of the same decreasing-magnitude selection rule. The restricted construction accepts $(i,j)$ only if $A[i,J]=0$ and $A[I,j]=0$, so every selected component is a singleton. Both constructions check stopping after each 250 accepted pairs. The comparison therefore changes which pairs can be selected while preserving the checkpoint interval. On G7Jac200, both use the same rank-500 cap, threshold, input matrix, and original error evaluator. The diagonal variant is implemented separately with scalar factors and a scalar correction bound.
+
+\begin{table}[H]
+\centering
+\caption{Diagonal selection and CC-CUR at matching output counts. Diagonal times are individual calls; CC-CUR times are medians of the five-call batches in Table~\ref{tab:results}. Errors are actual relative Frobenius errors.}
+\label{tab:diagonal}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Matrix & Construction & Pairs & Time (s) & Error & Calls\\
+\midrule
+c-67 & Diagonal restriction & 1500 & 0.364 & $4.8759\!\times\!10^{-4}$ & 1\\
+ & CC-CUR & 1500 & 2.630 & $4.6548\!\times\!10^{-4}$ & 5\\
+\midrule
+G7Jac200 & Diagonal restriction & 500 & 0.245 & 0.249821 & 1\\
+ & CC-CUR & 500 & 1.129 & 0.173260 & 5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On G7Jac200, permitting component mergers changes the selected pairs and reduces error by 30.65\% at the same count. Its error approaches the IterativeCUR result while retaining a lower median construction time. The diagonal construction itself is faster in the recorded calls and uses scalar factors and stricter selection checks. On c-67, the diagonal restriction already satisfies the requested tolerance and is substantially faster than CC-CUR. Allowing couplings therefore broadens the selection rule at an additional construction cost; the accuracy benefit depends on the matrix.
 
 \subsection{Component structure and the stopping test}
 \begin{table}[htbp]
@@ -279,6 +271,33 @@ The selected intersections have many independent components (Table~\ref{tab:stru
 
 The c-67 stopping test passes after six blocks, with bound 0.00216149 and actual error 0.000465480. On Bayer01 the bound is close to the actual error. On G7Jac200 it is 0.428909 versus actual error 0.173260, showing the conservatism of summing component correction norms. The difference follows from the triangle inequality in Equation~\eqref{eq:bound}; the bound controls stopping without predicting the exact error.
 
+\section{Application: similarity computation}
+A sparse feature matrix $A\in\R^{m\times n}$ represents $m$ samples through $n$ measured features. A basic data-analysis task is to compute inner-product similarities between samples, $K=AA^\top$. The entry $K_{ij}$ compares the feature profiles of samples $i$ and $j$. Although $A$ is sparse, the similarity matrix may be dense and has $m^2$ entries. CUR decompositions provide representations in terms of original samples and features \cite{cur}.
+
+CC-CUR supplies $C=A[:,J]$, $R=A[I,:]$, and component QR factors of $W=A[I,J]$. Substituting $\widehat A=CW^{-1}R$ gives an implicit approximation of the similarity matrix:
+\begin{equation}
+ \widehat K=\widehat A\widehat A^\top=CGC^\top,
+ \qquad G=W^{-1}(RR^\top)W^{-\top}.
+ \label{eq:similarity}
+\end{equation}
+The $r\times r$ matrix $G$ can be computed by forming $RR^\top$ and solving with the component factors of $W$. A query for a pair of samples uses only their selected feature vectors, $c_i=C[i,:]$ and $c_j=C[j,:]$, to evaluate $\widehat K_{ij}=c_iGc_j^\top$. This representation supports requested similarity queries without materializing the full $m\times m$ matrix. The matrix $G$ is generally dense, even though $W$ has separate components.
+
+\Needspace{12\baselineskip}
+In exact arithmetic, the matrix-approximation error controls the absolute similarity error. With $E=A-\widehat A$,
+\[
+ K-\widehat K=EA^\top+\widehat A E^\top,
+\]
+and therefore
+\begin{equation}
+ \norm{K-\widehat K}_F
+ \leq(\norm A_2+\norm{\widehat A}_2)\norm E_F
+ \leq(2\norm A_F+\beta)\beta,
+ \label{eq:similarity-bound}
+\end{equation}
+where $\beta$ is the absolute residual bound computed by CC-CUR. The first inequality follows from submultiplicativity; the second uses $\norm E_F\leq\beta$ and $\norm{\widehat A}_2\leq\norm A_2+\norm E_2$. The resulting $\widehat K$ is positive semidefinite. The error bound controls the similarity values in aggregate; preserving a nearest-neighbor ordering also depends on the gaps between those values.
+
+This application uses the factors returned by the implemented constructor. Its additional costs are forming $G$, storing $C$ and $G$, and evaluating the requested queries. Their advantage over direct sparse inner products depends on the input sparsity, rank, and number of queries. Our experiments measure construction time and approximation error; similarity-query time and retrieval quality have not been measured.
+
 \section{Relation to existing CUR methods}
 CUR and interpolative decompositions retain original coordinates and support sparse matrix approximation \cite{cur,voronin}. Sparse LU with row and column tournament pivoting uses sparse structure and rank-revealing selection to construct low-rank approximations \cite{lucrtp}. These methods provide an established setting for exploiting structure during selection.
 
@@ -294,11 +313,14 @@ CC-CUR constructs an original-row/column approximation directly from sparse entr
 \paragraph{Software and AI assistance.}
 The project retains the implementation, author-code source hashes, matrix checksums, experiment settings, and MATLAB outputs. Baselines and their error evaluators use the cited IterativeCUR software. OpenAI Codex assisted with literature review, implementation, mathematical derivations, validation, and document preparation.
 
-\begin{thebibliography}{10}
+\begin{thebibliography}{99}
 \small\setlength{\itemsep}{3pt}
 \bibitem{ekentaGuSparseCUR} O. Ekenta and M. Gu. \emph{Spectrum-Revealing CUR Decomposition for Sparse Matrices}. Author-hosted manuscript. \url{https://math.berkeley.edu/~oekenta/Spectrum_Revealing_CUR__MLDM_.pdf}.
 \bibitem{iterativecur} N. Pritchard, T. Park, Y. Nakatsukasa, and P.-G. Martinsson. \emph{IterativeCUR: Large Rank-Adaptive Approximation From a Small Recycled Sketch}. arXiv:2509.21963, version 2, 2026. \url{https://arxiv.org/abs/2509.21963v2}.
 \bibitem{iterativecurcode} N. Pritchard and collaborators. \emph{IterativeCUR reference implementation}. \url{https://github.com/nathanielpritchard/IterativeCUR_code}.
+\bibitem{svdsketch} MathWorks. \emph{svdsketch: Compute SVD of low-rank matrix sketch}. MATLAB documentation. \url{https://www.mathworks.com/help/matlab/ref/svdsketch.html}.
+\bibitem{yuFixedPrecision} W. Yu, Y. Gu, and Y. Li. Efficient randomized algorithms for the fixed-precision low-rank matrix approximation. \emph{SIAM Journal on Matrix Analysis and Applications}, 39(3):1339--1359, 2018. \url{https://doi.org/10.1137/17M1141977}.
+\bibitem{dongMartinsson} Y. Dong and P.-G. Martinsson. Simpler is better: a comparative study of randomized pivoting algorithms for CUR and interpolative decompositions. \emph{Advances in Computational Mathematics}, 49:66, 2023. \url{https://doi.org/10.1007/s10444-023-10061-z}.
 \bibitem{cur} M. W. Mahoney and P. Drineas. CUR matrix decompositions for improved data analysis. \emph{PNAS}, 106(3):697--702, 2009.
 \bibitem{suitesparse} SuiteSparse Matrix Collection. \emph{Schenk\_IBMNA/c-67}. \url{https://sparse.tamu.edu/Schenk_IBMNA/c-67}.
 \bibitem{g7source} SuiteSparse Matrix Collection. \emph{Hollinger/g7jac200}. \url{https://sparse.tamu.edu/Hollinger/g7jac200}.

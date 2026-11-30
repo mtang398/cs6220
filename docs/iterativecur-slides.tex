@@ -228,7 +228,7 @@ IterativeCUR &10.46&4.667&3.95&0.1729&4.31&7.604\\[2pt]
 {\color{teal}\bfseries $3.5$--$4.2\times$ faster than IterativeCUR, with similar error.\par}
 \small SVDSketch gives the lowest error on G7Jac200.
 \source{Median full construction time and relative Frobenius error; five calls (c-67 baselines: ten). Loading and final-error evaluation excluded. MATLAB R2023b, 8 threads.}
-\source{c-67 meets its $0.01$ target; G7Jac200/Bayer01 reach rank 500 before their $3\times10^{-7}$/$2\times10^{-7}$ targets. Original baseline implementations. Full settings and references in the report.}
+\source{c-67 meets its $0.01$ target; All methods return rank 500 on G7Jac200/Bayer01; errors exceed their $3\times10^{-7}$/$2\times10^{-7}$ targets. Original baseline implementations. Full settings and references in the report.}
 \end{frame}
 
 \begin{frame}{Ablation Study}
@@ -262,30 +262,29 @@ Component size limit &Time (s)&Error ($\times10^{-4}$)&Time (s)&Error\\
 \small Larger components reduce G7 error by 30.6\%, with higher construction cost. On c-67, singleton components already give similar error.
 \source{Same entry ordering, selected counts, and error checks every 250 pairs. Singleton variant: one call; CC-CUR: median of five. Diagrams show schematic intersections.}
 \end{frame}
-\begin{frame}{Application: Model Sensitivity}
-\small G7Jac200 is a Jacobian from an economic model with 59,310 variables.
-\par\smallskip
-\small $f(x)$: model equations; $h$: a small change in the variables $x$.
-\[
-J_{ij}=\frac{\partial f_i}{\partial x_j},\qquad
-\underbrace{f(x+h)-f(x)}_{\text{change in model equations}}\approx Jh.
-\]
+\begin{frame}{Application: Similarity Computation}
+\small Given samples described by sparse features, compute their pairwise similarities.
 \begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\normalsize}]
-\node[align=center] at (0,0) {Variable changes\\$h$};
-\draw[->,thick,muted] (1.25,0)--(2.1,0);
-\node[draw=teal,fill=wash,minimum width=2cm,minimum height=.85cm] at (3.2,0) {$Rh$};
-\draw[->,thick,muted] (4.3,0)--(5.2,0);
-\node[draw=teal,fill=wash,minimum width=2cm,minimum height=.85cm] at (6.3,0) {$CW^{-1}(Rh)$};
-\draw[->,thick,muted] (7.4,0)--(8.2,0);
-\node[align=center] at (9.5,0) {Approximate\\linear response};
-\node[muted,font=\small] at (3.2,-.85) {$r$ coordinates};
+\begin{tikzpicture}[x=.56cm,y=.43cm,every node/.style={font=\small}]
+\fill[wash] (0,0) rectangle (5,4);
+\foreach \x/\y in {0/3,1/2,2/3,3/1,4/0,0/1,2/0,4/2}{\fill[teal!70] (\x,\y) rectangle +(1,1);}
+\draw[step=1,muted!30] (0,0) grid (5,4);
+\node at (2.5,4.65) {Features};\node[rotate=90] at (-.6,2) {Samples};
+\node at (2.5,-.65) {$A$};
+\draw[->,thick,muted] (6,2)--node[above] {Inner products}(10,2);
+\fill[blueblock!22] (11,0) rectangle (15,4);
+\draw[step=1,muted!30] (11,0) grid (15,4);
+\node at (13,4.65) {Samples};\node[rotate=90] at (15.6,2) {Samples};
+\node at (13,-.65) {$K=AA^\top$};
 \end{tikzpicture}
 \end{center}
-\small CC-CUR gives $J\approx CW^{-1}R$; each component of $W$ is solved independently.
+\small CC-CUR supplies $\widehat A=CW^{-1}R$, giving
 \[
-\|Jh-CW^{-1}Rh\|_2\leq\|J-CW^{-1}R\|_F\,\|h\|_2.
+\widehat K=CGC^\top,\qquad G=W^{-1}(RR^\top)W^{-\top}.
 \]
-\source{G7Jac200: CEPII G7marmotte economic model, SuiteSparse. The bound concerns the linear response; the model linearization is a separate approximation.}
+\small For samples $i,j$, compute $\widehat K_{ij}=c_iGc_j^\top$ using their selected features $c_i=C[i,:]$.\par
+\medskip
+{\color{teal}\bfseries Query similarities without forming the full $m\times m$ matrix.\par}
+\source{Application formulation. Samples are rows of $A$; similarity is their feature-vector inner product. $G$ is $r\times r$; apply $W^{-1}$ through the component QR factors.}
 \end{frame}
 \end{document}
