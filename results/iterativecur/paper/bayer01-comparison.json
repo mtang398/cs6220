@@ -1,0 +1,1266 @@
+{
+  "experiment": "IterativeCUR v2, Section 5.2, Bayer01",
+  "requested_ranks": [
+    500,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500,
+    4000
+  ],
+  "author_recorded_ranks": [
+    500,
+    1000,
+    2000,
+    3000,
+    4000
+  ],
+  "threshold": 2e-07,
+  "runs_per_method": 5,
+  "timing": "Author construction timer; full postconstruction error evaluations excluded.",
+  "comparison": "Method batches are unpaired; no cross-method sample pairing is assumed.",
+  "svd_randomness": "Installed MATLAB R2023b svdsketch creates local Threefry seed 0 each call; repetitions measure timing variation of the same random realization.",
+  "rank_interpretation": "Requested count is a cap for SVDSketch. s-LUPP uses the first SVDSketch output count. Actual returned counts and tolerance attainment are reported separately.",
+  "cases": {
+    "500": {
+      "requested_rank": 500,
+      "methods": {
+        "SVDSketch": {
+          "time": {
+            "median": 23.2056594,
+            "minimum": 21.584432,
+            "maximum": 23.9256732
+          },
+          "n_cols": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "n_rows": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "left_accuracy": {
+            "median": 0.000776524648160629,
+            "minimum": 0.000776524648160629,
+            "maximum": 0.000776524648160629
+          },
+          "right_accuracy": {
+            "median": 0.000764467932001436,
+            "minimum": 0.000764467932001436,
+            "maximum": 0.000764467932001436
+          },
+          "overall_accuracy": {
+            "median": 0.000776524647225668,
+            "minimum": 0.000776524647225668,
+            "maximum": 0.000776524647225668
+          },
+          "requested_rank": 500,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "23.5665602",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000776524648160629",
+              "right_accuracy": "0.000764467932001436",
+              "overall_accuracy": "0.000776524647225668",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "23.9256732",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000776524648160629",
+              "right_accuracy": "0.000764467932001436",
+              "overall_accuracy": "0.000776524647225668",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "21.584432",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000776524648160629",
+              "right_accuracy": "0.000764467932001436",
+              "overall_accuracy": "0.000776524647225668",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "23.2056594",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000776524648160629",
+              "right_accuracy": "0.000764467932001436",
+              "overall_accuracy": "0.000776524647225668",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "22.3218888",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000776524648160629",
+              "right_accuracy": "0.000764467932001436",
+              "overall_accuracy": "0.000776524647225668",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/svd_bayer01_57735_250_0_2.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/svd_bayer01_57735_250_0_2.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/raw/svd_bayer01_57735_250_0_2.csv",
+          "sha256": "ffc0f1a2dbbd1eed08233394e23cad6fe1a8f65c42fdf690ed9f70de54baceb5"
+        },
+        "s-LUPP": {
+          "time": {
+            "median": 4.8423014,
+            "minimum": 4.3129683,
+            "maximum": 5.6014769
+          },
+          "n_cols": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "n_rows": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "left_accuracy": {
+            "median": 0.000759490076949645,
+            "minimum": 0.000758830616624619,
+            "maximum": 0.000760036499729359
+          },
+          "right_accuracy": {
+            "median": 0.000759486915219625,
+            "minimum": 0.000758827452871213,
+            "maximum": 0.000760033340478757
+          },
+          "overall_accuracy": {
+            "median": 0.000759490077364236,
+            "minimum": 0.000758830617763889,
+            "maximum": 0.000760036500349958
+          },
+          "requested_rank": 500,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "5.307016",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.00075940555820448",
+              "right_accuracy": "0.000759402396398959",
+              "overall_accuracy": "0.000759405558895505",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "4.3129683",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000759817930096968",
+              "right_accuracy": "0.000759814770232119",
+              "overall_accuracy": "0.000759817931012292",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "4.8423014",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000759490076949645",
+              "right_accuracy": "0.000759486915219625",
+              "overall_accuracy": "0.000759490077364236",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "4.4710541",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000760036499729359",
+              "right_accuracy": "0.000760033340478757",
+              "overall_accuracy": "0.000760036500349958",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "5.6014769",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000758830616624619",
+              "right_accuracy": "0.000758827452871213",
+              "overall_accuracy": "0.000758830617763889",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/curslu_bayer01_57735_250_0_2.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/curslu_bayer01_57735_250_0_2.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/raw/curslu_bayer01_57735_250_0_2.csv",
+          "sha256": "bcdbec1e627042359aee5f266167470a261b97327c5bd7f72d4adbe3bcffd699"
+        },
+        "IterativeCUR": {
+          "time": {
+            "median": 4.3142525,
+            "minimum": 4.1373701,
+            "maximum": 4.8694287
+          },
+          "n_cols": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "n_rows": {
+            "median": 500.0,
+            "minimum": 500.0,
+            "maximum": 500.0
+          },
+          "left_accuracy": {
+            "median": 0.000760409940314001,
+            "minimum": 0.000759490919305331,
+            "maximum": 0.000761885154720537
+          },
+          "right_accuracy": {
+            "median": 0.00076040678255299,
+            "minimum": 0.000759487758277398,
+            "maximum": 0.000761882003620965
+          },
+          "overall_accuracy": {
+            "median": 0.000760409940872358,
+            "minimum": 0.0007594909204185,
+            "maximum": 0.00076188515582495
+          },
+          "requested_rank": 500,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "4.1965196",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000760409940314001",
+              "right_accuracy": "0.00076040678255299",
+              "overall_accuracy": "0.000760409940872358",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "4.8269786",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000760812243414403",
+              "right_accuracy": "0.000760809087222347",
+              "overall_accuracy": "0.000760812243871649",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "4.3142525",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000761885154720537",
+              "right_accuracy": "0.000761882003620965",
+              "overall_accuracy": "0.00076188515582495",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "4.8694287",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000759691905017663",
+              "right_accuracy": "0.000759688744749631",
+              "overall_accuracy": "0.000759691906054147",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "4.1373701",
+              "n_cols": "500",
+              "n_rows": "500",
+              "left_accuracy": "0.000759490919305331",
+              "right_accuracy": "0.000759487758277398",
+              "overall_accuracy": "0.0007594909204185",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_2.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_2.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/raw/iterative_curlu_bayer01_57735_250_0_2.csv",
+          "sha256": "6cd5e8b32560fcdca5fe42bc54cf3eec37ebd8401c6564d03ca8f4e92bf8a676"
+        }
+      },
+      "missing_methods": [],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-500/preparation-manifest.json",
+      "preparation_manifest_sha256": "cbf1e0a690857b17a980ca8e23b6227d41ee9c5e6b346cb825804a4529026779",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 2,
+        "requested_rank": 500,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": true
+    },
+    "1000": {
+      "requested_rank": 1000,
+      "methods": {
+        "SVDSketch": {
+          "time": {
+            "median": 58.0990454,
+            "minimum": 55.1819238,
+            "maximum": 59.3987353
+          },
+          "n_cols": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "n_rows": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "left_accuracy": {
+            "median": 0.000597616411527688,
+            "minimum": 0.000597616411527688,
+            "maximum": 0.000597616411527688
+          },
+          "right_accuracy": {
+            "median": 0.00059606446285118,
+            "minimum": 0.00059606446285118,
+            "maximum": 0.00059606446285118
+          },
+          "overall_accuracy": {
+            "median": 0.000597616411261937,
+            "minimum": 0.000597616411261937,
+            "maximum": 0.000597616411261937
+          },
+          "requested_rank": 1000,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "59.3987353",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000597616411527688",
+              "right_accuracy": "0.00059606446285118",
+              "overall_accuracy": "0.000597616411261937",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "55.1819238",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000597616411527688",
+              "right_accuracy": "0.00059606446285118",
+              "overall_accuracy": "0.000597616411261937",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "58.3287527",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000597616411527688",
+              "right_accuracy": "0.00059606446285118",
+              "overall_accuracy": "0.000597616411261937",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "58.0990454",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000597616411527688",
+              "right_accuracy": "0.00059606446285118",
+              "overall_accuracy": "0.000597616411261937",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "57.2463073",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000597616411527688",
+              "right_accuracy": "0.00059606446285118",
+              "overall_accuracy": "0.000597616411261937",
+              "method": "svds",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/svd_bayer01_57735_250_0_4.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/svd_bayer01_57735_250_0_4.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/raw/svd_bayer01_57735_250_0_4.csv",
+          "sha256": "97aae5229999bdc578d7309563ed7001cedfd1feb782003d221d22103cab18f8"
+        },
+        "s-LUPP": {
+          "time": {
+            "median": 9.6281307,
+            "minimum": 8.3299905,
+            "maximum": 10.1784087
+          },
+          "n_cols": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "n_rows": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "left_accuracy": {
+            "median": 0.000595912783528894,
+            "minimum": 0.000595912736416066,
+            "maximum": 0.000595912794146068
+          },
+          "right_accuracy": {
+            "median": 0.000595908754171639,
+            "minimum": 0.000595908706380646,
+            "maximum": 0.000595908764382339
+          },
+          "overall_accuracy": {
+            "median": 0.000595912784328142,
+            "minimum": 0.000595912736537944,
+            "maximum": 0.00059591279453875
+          },
+          "requested_rank": 1000,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "9.9245875",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912736416066",
+              "right_accuracy": "0.000595908706380646",
+              "overall_accuracy": "0.000595912736537944",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "10.1784087",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912783528894",
+              "right_accuracy": "0.000595908754171639",
+              "overall_accuracy": "0.000595912784328142",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "9.6281307",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912787632701",
+              "right_accuracy": "0.000595908761035175",
+              "overall_accuracy": "0.000595912787725777",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "8.6219819",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912772197171",
+              "right_accuracy": "0.000595908743605502",
+              "overall_accuracy": "0.000595912773762242",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "8.3299905",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912794146068",
+              "right_accuracy": "0.000595908764382339",
+              "overall_accuracy": "0.00059591279453875",
+              "method": "LUPP_sketch_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/curslu_bayer01_57735_250_0_4.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/curslu_bayer01_57735_250_0_4.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/raw/curslu_bayer01_57735_250_0_4.csv",
+          "sha256": "5d6168dd102a7e525bfff1afd1dd3e72c12b270092c971a6735807dc8cba7436"
+        },
+        "IterativeCUR": {
+          "time": {
+            "median": 7.5677635,
+            "minimum": 6.939449,
+            "maximum": 8.0890874
+          },
+          "n_cols": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "n_rows": {
+            "median": 1000.0,
+            "minimum": 1000.0,
+            "maximum": 1000.0
+          },
+          "left_accuracy": {
+            "median": 0.000595912779801067,
+            "minimum": 0.00059591277176529,
+            "maximum": 0.000595966543293127
+          },
+          "right_accuracy": {
+            "median": 0.000595908753354445,
+            "minimum": 0.00059590874169554,
+            "maximum": 0.00059596251378856
+          },
+          "overall_accuracy": {
+            "median": 0.000595912780573086,
+            "minimum": 0.000595912771852163,
+            "maximum": 0.000595966543581518
+          },
+          "requested_rank": 1000,
+          "targets_met": 0,
+          "calls": 5,
+          "calls_at_requested_count": 5,
+          "trials": [
+            {
+              "sample": "1",
+              "time": "7.3439007",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912779801067",
+              "right_accuracy": "0.000595908753354445",
+              "overall_accuracy": "0.000595912780573086",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "2",
+              "time": "8.0138014",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912783582633",
+              "right_accuracy": "0.000595908765682114",
+              "overall_accuracy": "0.000595912784036527",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "3",
+              "time": "7.5677635",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595966543293127",
+              "right_accuracy": "0.00059596251378856",
+              "overall_accuracy": "0.000595966543581518",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "4",
+              "time": "8.0890874",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.00059591277176529",
+              "right_accuracy": "0.00059590874169554",
+              "overall_accuracy": "0.000595912771852163",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            },
+            {
+              "sample": "5",
+              "time": "6.939449",
+              "n_cols": "1000",
+              "n_rows": "1000",
+              "left_accuracy": "0.000595912772580876",
+              "right_accuracy": "0.000595908743114667",
+              "overall_accuracy": "0.000595912773271306",
+              "method": "LUPP_iterative_cur",
+              "threshold": "2e-07",
+              "mat_label": "bayer01"
+            }
+          ],
+          "source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_4.csv",
+          "expected_working_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_4.csv",
+          "archive": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/raw/iterative_curlu_bayer01_57735_250_0_4.csv",
+          "sha256": "6afb62c43f6f4e3c03c61f09e70a1e7456e7b2f10cc5b42b2fa2a555119e35b0"
+        }
+      },
+      "missing_methods": [],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-1000/preparation-manifest.json",
+      "preparation_manifest_sha256": "d7e7380dfe7e08907c5d1eda39f050115598228d0ab97af41723d7d6fbeca56d",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 4,
+        "requested_rank": 1000,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": true
+    },
+    "1500": {
+      "requested_rank": 1500,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-1500/preparation-manifest.json",
+      "preparation_manifest_sha256": "125b550f34d5861493450baae6e099d1ed3fd69dfd33e69a6e755f5a695435c2",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 6,
+        "requested_rank": 1500,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    },
+    "2000": {
+      "requested_rank": 2000,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-2000/preparation-manifest.json",
+      "preparation_manifest_sha256": "4f5f895886fe2efe1c5eef912d41d937f1fa45344f772207d8630f755f6b055d",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 8,
+        "requested_rank": 2000,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    },
+    "2500": {
+      "requested_rank": 2500,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-2500/preparation-manifest.json",
+      "preparation_manifest_sha256": "bec4d4434e5974a4ede40e8d54c958b2f205cf53b58f13de31e7f17673907085",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 10,
+        "requested_rank": 2500,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    },
+    "3000": {
+      "requested_rank": 3000,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-3000/preparation-manifest.json",
+      "preparation_manifest_sha256": "a6a3b91aac3521a6438e86776203ce32aa2bdca00f2f592bbc07a5e7ccbf4ab9",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 12,
+        "requested_rank": 3000,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    },
+    "3500": {
+      "requested_rank": 3500,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-3500/preparation-manifest.json",
+      "preparation_manifest_sha256": "60eb96b179ee8d3cb81a9575a20040bc19c7f4fe6c1a22eea4fbf63f864a54fd",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 14,
+        "requested_rank": 3500,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    },
+    "4000": {
+      "requested_rank": 4000,
+      "methods": {},
+      "missing_methods": [
+        "SVDSketch",
+        "s-LUPP",
+        "IterativeCUR"
+      ],
+      "preparation_manifest": "results/iterativecur/paper/bayer01-fixed-rank/rank-4000/preparation-manifest.json",
+      "preparation_manifest_sha256": "d9434534850f0e898341341a3f8e30fa95d81ed3c3d9090c92628ad8eac6489b",
+      "configuration": {
+        "paper": "arXiv:2509.21963v2",
+        "section": "5.2",
+        "matrix": "bayer01",
+        "shape": [
+          57735,
+          57735
+        ],
+        "nnz": 275094,
+        "tolerance": 2e-07,
+        "block_size": 250,
+        "runs_per_method": 5,
+        "methods": [
+          "MATLAB SVDSketch",
+          "author s-LUPP",
+          "author IterativeCUR-LUPP"
+        ],
+        "method_order": "SVDSketch, s-LUPP, IterativeCUR; unchanged rigorous_test.m",
+        "baseline_rank": "first SVDSketch returned column count; unchanged rigorous_test.m",
+        "threads": 8,
+        "rng_seed": 3,
+        "rng_algorithm": "twister",
+        "oversampling_rows": 0,
+        "maxit_parameter": 16,
+        "requested_rank": 4000,
+        "paper_rank_grid": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000
+        ],
+        "author_recorded_rank_grid": [
+          500,
+          1000,
+          2000,
+          3000,
+          4000
+        ],
+        "tolerance_provenance": "Author Bayer01 raw CSV threshold fields: 2e-7 at all five recorded counts, all three methods, five runs each",
+        "tolerance_example_url": "https://github.com/nathanielpritchard/IterativeCUR_code/blob/847cdff7eed5968ebd499d14da68bdc2b91cd6de/src/csvs/svd_bayer01_57735_250_0_16.csv",
+        "grid_provenance": "All eight counts follow paper Section5.2; pinned author records contain only500,1000,2000,3000,4000. No author records found for1500,2500,3500.",
+        "attainment": "Requested rank is not asserted attained. SVDSketch may stop at tolerance; author s-LUPP follows its first returned count unchanged.",
+        "iteration_limit": "Explicit author maxit=requested_rank/250; SVDSketch MaxSubspaceDimension=maxit*250; original stopping behavior preserved",
+        "wall_time_limit": null,
+        "evaluation": "unchanged decomp_test.m and BigNorm*.m",
+        "published_matlab": "2025a",
+        "available_matlab": "R2023b Update 6",
+        "runtime_difference": "Different MATLAB release/hardware; no solver substitution",
+        "status": "prepared; not launched"
+      },
+      "dataset_sha256": "9c29fdc2649a4d0a7fa43c84e3d730b8d44c41dcec52391739bdcf095f0179ab",
+      "all_method_tables_available": false
+    }
+  },
+  "missing": [
+    {
+      "requested_rank": 1500,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1500/build/author/src/csvs/svd_bayer01_57735_250_0_6.csv"
+    },
+    {
+      "requested_rank": 1500,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1500/build/author/src/csvs/curslu_bayer01_57735_250_0_6.csv"
+    },
+    {
+      "requested_rank": 1500,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-1500/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_6.csv"
+    },
+    {
+      "requested_rank": 2000,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2000/build/author/src/csvs/svd_bayer01_57735_250_0_8.csv"
+    },
+    {
+      "requested_rank": 2000,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2000/build/author/src/csvs/curslu_bayer01_57735_250_0_8.csv"
+    },
+    {
+      "requested_rank": 2000,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2000/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_8.csv"
+    },
+    {
+      "requested_rank": 2500,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2500/build/author/src/csvs/svd_bayer01_57735_250_0_10.csv"
+    },
+    {
+      "requested_rank": 2500,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2500/build/author/src/csvs/curslu_bayer01_57735_250_0_10.csv"
+    },
+    {
+      "requested_rank": 2500,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-2500/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_10.csv"
+    },
+    {
+      "requested_rank": 3000,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3000/build/author/src/csvs/svd_bayer01_57735_250_0_12.csv"
+    },
+    {
+      "requested_rank": 3000,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3000/build/author/src/csvs/curslu_bayer01_57735_250_0_12.csv"
+    },
+    {
+      "requested_rank": 3000,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3000/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_12.csv"
+    },
+    {
+      "requested_rank": 3500,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3500/build/author/src/csvs/svd_bayer01_57735_250_0_14.csv"
+    },
+    {
+      "requested_rank": 3500,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3500/build/author/src/csvs/curslu_bayer01_57735_250_0_14.csv"
+    },
+    {
+      "requested_rank": 3500,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-3500/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_14.csv"
+    },
+    {
+      "requested_rank": 4000,
+      "method": "SVDSketch",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-4000/build/author/src/csvs/svd_bayer01_57735_250_0_16.csv"
+    },
+    {
+      "requested_rank": 4000,
+      "method": "s-LUPP",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-4000/build/author/src/csvs/curslu_bayer01_57735_250_0_16.csv"
+    },
+    {
+      "requested_rank": 4000,
+      "method": "IterativeCUR",
+      "expected_source": "results/iterativecur/paper/bayer01-fixed-rank/rank-4000/build/author/src/csvs/iterative_curlu_bayer01_57735_250_0_16.csv"
+    }
+  ],
+  "completed_tables": 6,
+  "expected_tables": 24,
+  "all_expected_tables_available": false,
+  "analysis_script_sha256": "ce1acc471023f62b518eaf8ece8aa427f151091b55e71e5f007bf363b05d2e30"
+}

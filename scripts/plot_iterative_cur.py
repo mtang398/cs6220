@@ -1,4 +1,4 @@
-"""Matrix illustrations and empirical distributions from preserved CUR runs."""
+"""Standalone matrix illustrations of the original IterativeCUR method."""
 import json
 from pathlib import Path
 import sys
@@ -105,48 +105,6 @@ def illustrations():
         selected_columns=result.columns.tolist(),note='Explanatory illustration, separate from experimental datasets.'),indent=2)+'\n')
 
 
-def error_distribution(profile, names):
-    trials = json.loads((ROOT/'results/iterativecur'/profile/'trials.json').read_text())
-    fig, ax = plt.subplots(figsize=(10.6,3.8), layout='constrained')
-    for (method,label), color, ls in zip(names, [TEAL,ORANGE,PURPLE], ['-','--',':']):
-        subset = [r for r in trials if r['method']==method]
-        values = np.sort([r['exact_error']/r['tolerance'] for r in subset])
-        failures = sum(v>1 for v in values)
-        ax.step(values, 100*np.arange(1,len(values)+1)/len(values), where='post',
-                color=color,ls=ls,lw=2.4,label=f'{label}  ({failures}/{len(values)} missed target)')
-    ax.axvline(1,color=INK,lw=1.2)
-    ax.text(1.02,104,'Target',va='bottom',fontsize=10)
-    ax.set(xlabel=r'Actual relative error / requested error',ylabel='Cumulative fraction (%)',
-           xlim=(0,1.58),ylim=(0,112),yticks=[0,25,50,75,100])
-    ax.grid(axis='y',color='#E7EBEE',lw=.7)
-    ax.legend(loc='lower right',frameon=True,facecolor='white',edgecolor='white',framealpha=1,fontsize=11)
-    save(fig,f'{profile}-accuracy')
-
-
-def spectral_accuracy():
-    trials = json.loads((ROOT/'results/iterativecur/paired/trials.json').read_text())
-    raw = [json.loads(line) for line in (ROOT/'results/iterativecur/paired/runs.jsonl').read_text().splitlines()]
-    fig, axes = plt.subplots(1,2,figsize=(11.5,3.7),layout='constrained')
-    for ax,family,title in zip(axes,['gap','decay'],['Spectral gap','Gradual decay']):
-        spectrum = np.array(next(r['matrix_metadata']['singular_values'] for r in raw
-            if r['family']==family and r['n']==512 and r['data_seed']==6220))
-        tail = np.sqrt(np.r_[np.cumsum(spectrum[::-1]**2)[::-1],0]/np.sum(spectrum**2))
-        ax.semilogy(np.arange(512),tail[:-1],color=INK,lw=1.7,label='Best rank-r approximation')
-        for method,label,color,marker in [('recycled','Recycled',TEAL,'o'),('fresh','Fresh',ORANGE,'s'),('doubling','Doubling',PURPLE,'^')]:
-            rows = [r for r in trials if r['family']==family and r['n']==512
-                    and r['data_seed']==6220 and r['method']==method]
-            ax.scatter([r['rank'] for r in rows],[r['exact_error'] for r in rows],
-                       s=32,marker=marker,facecolors='none',edgecolors=color,linewidths=1,label=label)
-        ax.set(title=title,xlabel='Selected row / column count r',ylabel='Relative Frobenius error',
-               ylim=(1e-12,1.5),xlim=(0,525))
-        ax.grid(axis='y',color='#E7EBEE',lw=.6)
-    handles,labels=axes[0].get_legend_handles_labels()
-    fig.legend(handles,labels,loc='outside upper center',ncol=4,frameon=False,fontsize=10)
-    save(fig,'spectrum-accuracy')
-
 
 if __name__ == '__main__':
     illustrations()
-    error_distribution('paired',[('recycled','Recycled sketch'),('fresh','Fresh sketch'),('doubling','Rank doubling')])
-    error_distribution('stopping',[('recycled','Selection sketch'),('independent','Independent check'),('certified','Adjusted independent check')])
-    spectral_accuracy()

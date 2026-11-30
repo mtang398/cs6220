@@ -14,7 +14,7 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamersize{text margin left=.65cm,text margin right=.65cm}
 \setbeamertemplate{frametitle}{\vspace{.12cm}\insertframetitle\par\vspace{.08cm}{\color{teal}\rule{1.1cm}{2pt}}\vspace{.07cm}}
-\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/8}\hspace{.65cm}\vspace{.15cm}}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/\inserttotalframenumber}\hspace{.65cm}\vspace{.15cm}}
 \newcommand{\source}[1]{\par\vspace{.06cm}{\fontsize{7.5}{9}\selectfont\color{muted}#1\par}}
 \newcommand{\takeaway}[1]{\vspace{.08cm}\begin{beamercolorbox}[sep=6pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
 \newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/figures/#1.pdf}}
@@ -31,7 +31,7 @@
  \qquad \text{How large must the approximation rank be?}
 \]
 \small $\varepsilon$: requested error. The Frobenius norm combines squared entry errors.
-\source{Study of Pritchard et al., IterativeCUR, arXiv:2509.21963v2 (2026). Illustration: 128 samples, two coordinates.}
+\source{Study of Pritchard et al., IterativeCUR, arXiv:2509.21963v2 (2026). Python illustration: 128 samples, two coordinates.}
 \end{frame}
 
 \begin{frame}{CUR stores selected rows and columns}
@@ -39,7 +39,7 @@
 \[\widehat A=C\,W^{\dagger}\,R,\qquad C=A[:,J],\quad R=A[I,:],\quad W=A[I,J].\]
 \small $I,J$: selected indices. $W^{\dagger}$: pseudoinverse of the intersection.
 \takeaway{Rank counts independent directions. Selecting $r$ rows and columns gives rank at most $r$.}
-\source{Illustration shows four selected rows and columns. Storage: $(p+q)r+r^2$ values for a $p\times q$ matrix.}
+\source{Python illustration: four selected rows and columns. Dense-factor storage: $(p+q)r+r^2$ values for a $p\times q$ matrix.}
 \end{frame}
 
 \begin{frame}{One small sketch guides a growing approximation}
@@ -48,7 +48,7 @@
 \begin{center}\fig{residual-sketch}{.38}\end{center}
 \small Select $b$ residual columns $\longrightarrow$ select $b$ residual rows $\longrightarrow$ update CUR.
 \takeaway{The factors grow; the selection sketch keeps about $1.1b$ rows.}
-\source{Pritchard et al., Algorithm 3.1. $b$: block size. Example: $b=4$; selected columns determine the coupled row choices.}
+\source{Pritchard et al., Algorithm 3.1. $b$: block size. Python illustration: $b=4$; selected columns determine the coupled row choices.}
 \end{frame}
 
 \begin{frame}{Similarity range changes what must be captured}
@@ -56,65 +56,7 @@
 Bandwidth $h$ sets the distance over which similarity decreases.\par\medskip
 {\centering\includegraphics[width=\linewidth,height=.48\textheight,keepaspectratio]{assets/iterativecur-bandwidth.pdf}\par}
 \takeaway{Shorter similarity range leaves more local structure for the approximation to capture.}
-\source{Same 128 points in both heatmaps; $h_0$ is their median pairwise distance. Experiments also use matrices with prescribed singular values.}
+\source{Same 128 points in three dimensions in both heatmaps; reference bandwidth $h_0=2.187$.}
 \end{frame}
 
-\begin{frame}{How does construction time grow with matrix size?}
-\small Recycled: one sketch. Fresh: new sketch each step. Doubling: rebuild at increasing ranks.
-\begin{center}\fig{scaling-time}{.60}\end{center}
-\source{Original stopping rules; $\varepsilon=10^{-3}$, $b=32$. Construction times; exact errors checked separately. Filled markers: successful runs. Open markers: target missed. Three sketch seeds, two timing repeats.}
-\end{frame}
-
-\begin{frame}{The selection sketch can underestimate the error}
-\small Directly evaluate the final error against the requested tolerance.
-\begin{center}\fig{paired-accuracy}{.51}\end{center}
-\takeaway{37 of 320 recycled-sketch configurations stopped before reaching the requested accuracy.}
-\source{Four matrix families; $n=256,512$; $b=8,16$; $\varepsilon=10^{-2},10^{-4}$; two data seeds, five sketch seeds. Exact error checked after return.}
-\end{frame}
-
-\begin{frame}{Separate selection from the error check}
-\small Separate stopping study: $n=512$, 320 configurations.\par\medskip
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.50\textwidth}
-\textbf{Choose using $G$}\par\smallskip
-\small Grow CUR from $G(A-CUR)$.\par\medskip
-\textbf{Check using independent $H$}\par\smallskip
-\small Estimate the error from\[z=\frac{\|H(A-CUR)\|_F}{\|A\|_F}.\]
-\end{column}
-\begin{column}{.46\textwidth}
-\small\textbf{Observed target misses}\par\medskip
-\begin{tabular}{@{}lrr@{}}\toprule
-Stopping rule & Check rows & Misses\\\midrule
-Selection sketch & --- & 54/320\\
-$z\leq\varepsilon$ & 64 & 8/320\\
-$z\leq0.680\varepsilon$ & 128 & 0/320\\\bottomrule
-\end{tabular}
-\end{column}
-\end{columns}
-\takeaway{An adjusted threshold controls the probability of accepting an inaccurate approximation.}
-\source{Paper \S3.3 plus a union bound over checks. $n=512$; independent check uses 64 rows; adjusted check uses 128 rows and total failure budget $\delta=0.05$. The check never chooses pivots.}
-\end{frame}
-
-\begin{frame}{A small sketch can build a much larger accurate approximation}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.47\textwidth}
-\textbf{Grow to the required rank}\par\bigskip
-{\color{teal}\LARGE $35\ \longrightarrow\ 544$}\par\smallskip
-\small sketch rows\hfill selected columns\par\medskip
-Actual error: $0.068\%$\par
-Requested error: $0.1\%$\par\smallskip
-$n=8192$, $h=0.35h_0$.
-\end{column}
-\begin{column}{.49\textwidth}
-\textbf{Stop with less conservatism}\par\bigskip
-{\color{teal}\LARGE $0.680\varepsilon\ \longrightarrow\ 0.745\varepsilon$}\par\smallskip
-\small A tighter Gaussian probability bound.\par\medskip
-45/320 configurations need fewer steps.\par
-Overall median runtime changes little.\par
-All 320 meet the requested accuracy.
-\end{column}
-\end{columns}
-\takeaway{Use a small sketch to select rows and columns; independent validation controls when to stop.}
-\source{Left: completed scaling run, sketch seed 1. Right: same 128 validation rows and 5\% total false-stop bound; $n=512$. Classical Chernoff calibration of the paper's check. AI assistance: code, analysis, figures and writing; details in report.}
-\end{frame}
 \end{document}

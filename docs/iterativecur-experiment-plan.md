@@ -1,137 +1,100 @@
-# Executed IterativeCUR studies
+# IterativeCUR: published experiment configurations
 
-The authoritative executed configuration is in `scripts/run_iterative_cur_study.py` and each `results/iterativecur/*/manifest.json`. The original proposal below is retained as planning history; its square synthetic pilot was not executed.
+This document records the experiments in §5 of Pritchard, Park, Nakatsukasa, and Martinsson, *IterativeCUR: Large Rank-Adaptive Approximation from a Small Recycled Sketch*, arXiv:2509.21963v2. Page numbers below are the printed PDF pages. It contains no newly designed benchmark configurations and records no executed reproduction.
 
-| Study | Sizes | Blocks | Tolerances | Data seeds | Selection seeds | Timing repeats | Methods |
-|---|---|---|---|---|---|---|---|
-| Paired | 256, 512 | 8, 16 | 1e-2, 1e-4 | 6220, 6221 | 0–4 | 2 | recycled, fresh, doubling |
-| Stopping | 512 | 8, 16 | 1e-2, 1e-4 | 6220, 6221 | 0–9 | 1 | recycled, independent64, adjusted128 |
-| Scaling | 1024, 2048, 4096, 8192 | 32 | 1e-3 | 6220 | 0–2 | 2 | recycled, fresh, doubling |
-| Calibration | same as stopping | same | same | same | same | 1 | Chernoff threshold, 128 independent rows |
+Sources: [paper v2](https://arxiv.org/abs/2509.21963v2); local `literature/iterativecur-2509.21963v2.pdf` and `.txt`; [author repository](https://github.com/nathanielpritchard/IterativeCUR_code), local `literature/IterativeCUR_code`, commit `847cdff7eed5968ebd499d14da68bdc2b91cd6de`. The local snapshot includes MATLAB and shell source plus the three hash-verified author matrices c-67, bayer01 and g7jac200; no author result files are used as our measurements. Script paths below are relative to that repository's `src/` directory.
 
-Every study uses all four families. Controlled matrices are rectangular N by 3N/2; Gaussian similarities are N by N. The scaling controlled spectra have fixed latent dimension512. Scaling kernels use nested samples and fixed bandwidths derived from their first1024 points. The report gives all spectral formulas.
+## Shared published setup
 
-Baselines are frozen. The optional improvement changes only the independent validation threshold and follows a Gaussian Chernoff derivation. No baseline-strengthening experiment is scheduled. Prior suggestions below to extend independent validation to every comparison method have been superseded by this constraint.
+§5, p.16: MATLAB 2025a; 48-core Intel Xeon Gold 6442Y, base 2.6 GHz / boost 4 GHz, 2 TB RAM. The paper compares IterativeCUR with LUPP selection, sketched LUPP (s-LUPP, Dong and Martinsson), and MATLAB `svdsketch` (SVDSketch, Yu, Gu, and Li). The index-selection study additionally compares alternative selection rules and the best SVD error.
 
-Completed analyses: `paired/analysis.json`, `stopping/analysis.json`, `scaling/analysis.json`, `calibrated-stopping/comparison.json` under `results/iterativecur`. Counts collapse timing repeats; runtime comparisons require matched successful configurations. The initial calibration comparison establishes saved steps. The completed paired timing follow-up below measures runtime without changing implementations.
+The measured approximation error is relative Frobenius error. `decomp_test.m` times the method call, then computes error quantities outside that timer; matrix generation and the initial `norm(A,'fro')` also occur outside its timer. It records time, numbers of selected columns and rows, one-sided errors, and overall error. The huge sparse script uses different error computations, specified below.
 
-## Paired calibration timing follow-up
+## §5.1: fixed precision, ten runs
 
-The earlier calibration comparison establishes changed step counts but used separate timing campaigns. The follow-up fixes those same 320 configurations and reruns the unchanged quadratic and Chernoff stopping implementations in one session, twice per configuration, reversing their order on the second repeat. It records 1,280 executions, complete construction and exact-audit times, and full selection/monitor histories. The comparison reports paired runtime ratios and absolute times across the full grid and separately for the 45 configurations that saved steps and the 275 unchanged configurations. These strata describe the measured mechanism; they do not replace the full-grid result. No baseline is modified or strengthened. The campaign completed all1,280 executions with every output verified; all640within-repeat selected-index/monitor-history comparisons agree on a common prefix. The overall median quadratic/Chernoff construction-time ratio is1.010, versus1.112among the45configurations saving steps. Descriptive quartiles and repeat variability are retained in `results/iterativecur/calibration-paired/comparison.json`.
+Source: pp.17–18, Table 2 and Figures 1–2. Table 2's printed caption says “fixed rank”; its tolerance column and §5.1 text describe the fixed-precision experiment.
 
-## Original planning record (superseded where different)
+| Matrix | Dimensions | Construction/source | Relative tolerance | Block size | Runs per method |
+|---|---:|---|---:|---:|---:|
+| Low-Rank | 30,000 × 30,000 | A = G1 G2ᵀ, independent standard Gaussian G1,G2 of size 30,000 × 2,000 | 10⁻⁶ | 250 for IterativeCUR and SVDSketch | 10 |
+| c-67 | 57,975 × 57,975 | SuiteSparse, sparse | 10⁻² | 250 for IterativeCUR and SVDSketch | 10 |
 
-# IterativeCUR experimental study
+Methods: IterativeCUR-LUPP, s-LUPP, SVDSketch. Figures show error, returned rank, and elapsed construction time. Box plots show median, quartiles, minimum, and maximum.
 
-Status: planned experiments, 2026-11-30. No outcome is implied by this specification.
+Script mapping: `low_rank_tester.sh` passes arguments to `rigorous_test.m`, which invokes all three methods through `decomp_test.m`. `matrix_generation/mat_gen.m` labels are `Low_Rank` and `c-67`. The published parameter combination is not the current default of `test.sh`.
 
-## Question and scope
+**s-LUPP rank selection in the author script:** `rigorous_test.m` first runs all SVDSketch trials, takes the first trial's `n_cols`, and uses that single rank as both `n_rows` and `n_cols` for every s-LUPP trial. s-LUPP is therefore not an independently tolerance-adaptive algorithm in this script. Its timing excludes the preceding SVDSketch runs. This is the inspected source behavior, rather than a new rank-selection policy.
 
-Can a fixed small sketch discover enough rows and columns to approximate a matrix to a requested relative Frobenius error when the required rank is unknown? Measure the accuracy, attained rank, and completed computational cost of IterativeCUR, then determine when recycling the sketch helps.
+## §5.2: fixed rank, five runs
 
-The method is from Pritchard, Park, Nakatsukasa, and Martinsson, *IterativeCUR: Large Rank-Adaptive Approximation From a Small Recycled Sketch*, arXiv:2509.21963v2 (local `project/literature/iterativecur-2509.21963v2.pdf`). The instructor recommended this reference in `project/docs/instructor-feedback.txt`. This study concerns matrix approximation; it does not inherit the previous project's kernel linear-solver objective.
+Source: pp.18–21, Table 3 and Figures 3–5.
 
-The course components are implementation and validation of the algorithm, compression of similarity matrices as an application, and interpretation of the residual-update identity, complexity, and theoretical limitations. A new algorithm is not required to conduct this study. Consider at most one mechanism change only after faithful reproduction exposes a specific issue.
+| Matrix | Dimensions | Construction/source |
+|---|---:|---|
+| Low-Rank PD | 30,000 × 30,000 | Low-Rank construction from §5.1 plus diagonal d_i = (1 − exp(−log(30000)/log(5)))^i, i=1,…,30000 |
+| G7Jac200 | Paper lists 57,310 × 57,310; original author binary is 59,310 × 59,310 | SuiteSparse, sparse; use unchanged author binary |
+| Bayer01 | 57,735 × 57,735 | SuiteSparse, sparse |
 
-## Methods and shared configuration
+For every matrix and method, target ranks are **500, 1000, 1500, 2000, 2500, 3000, 3500, 4000**. IterativeCUR and SVDSketch use **b=250**. Each matrix/method/rank combination has **five runs**. Methods: IterativeCUR-LUPP, s-LUPP, SVDSketch. Figures report median relative error, runtime, FLOPs, and FLOPs per second. The paper describes FLOP counting in footnote 6, p.18; these are not additional elapsed-time measurements.
 
-Use float64 arithmetic, a fixed recorded BLAS thread count (initially one), the same input matrix for every paired run, and no concurrent timed numerical jobs. Record software/library versions and algorithm revision. Matrix generation is outside algorithm timing and recorded separately. Every method receives the tolerance and its own permitted block/trial size, never the construction rank or an SVD-derived successful rank.
+Script mapping: `test.sh` → `low_rank_tester.sh` → `rigorous_test.m` → `decomp_test.m`; matrix labels `Low_Rank_PD`, `g7jac200`, `bayer01`. For the published b=250 grid, rank/b corresponds to 2,4,6,8,10,12,14,16 iterations. This is arithmetic mapping of the published grid, not an extra grid. Current `test_parallel.sh` supplies only 2,4,8,12,16, and current `test.sh` sets b=50, generation rank=5000, five samples, and epsilon=3e-7. Those checked-in defaults do not reproduce the published grid or the §5.1-derived generation rank. The fixed-rank section does not specify an early-stopping tolerance. Author raw CSVs at the pinned commit record epsilon=2e-7 for Low-Rank PD and Bayer01, and 3e-7 for G7Jac200. All five repetitions reach their stored target ranks, including SVDSketch. These records cover ranks500,1000,2000,3000,4000; records for1500,2500,3500 were not found. The paper's eight-point grid and the repository's five-point grid are distinct sources. See `iterativecur-source-audit.md`, “Section5.2 provenance recovered from repository history and author records,” for primary links. The recorded tolerances supply executable settings; they do not justify changing a solver if another MATLAB release returns a different rank.
 
-1. **IterativeCUR:** Algorithm 3.1, Gaussian selection sketch, default LUPP column and dependent row selection. Append indices selected from the sketched residual and actual residual columns. Recycle the initial product `G A`. The initial implementation should follow the paper's `c=floor(1.1 b)`; any deliberate adoption of the authors' code's `ceil` convention must be identified consistently in the run metadata. Apply the cross core through stable solves/factorizations rather than explicit inverse multiplication. Record full refactorization versus updates; do not claim the updated-core asymptotic cost for a refactorizing implementation.
-2. **Sketched-LU CUR with increasing trial ranks:** start at rank `b`, then use `min(2r,n)` until stopping or exhausting the dimension. At each trial form an adequately wide Gaussian sketch (`floor(1.1r)`, at least `r`), choose `r` columns with LUPP, then choose rows dependently from these columns, and use the same core routine. Each trial is a fresh construction; all trials, sketches, and stopping work count in elapsed time. This is our specified rank-adaptive baseline, not a claim to reproduce an unnamed published adaptive algorithm.
-3. **Fresh-sketch IterativeCUR ablation:** same growing index sets, block size, selection routines, core routine, and stopping rule as method1; replace the recycled selection sketch by an independent Gaussian sketch each iteration. Compute its residual as `G_new A - (G_new C) U R`, without forming a dense residual. Charge both full-matrix sketching and correction. This is an ablation that isolates reuse, not the paper's full method.
+The name “Low-Rank PD” is the paper's label. Its displayed construction and `mat_gen.m` use two separate Gaussian factors, not a symmetric positive-definite construction. Do not replace it with G Gᵀ.
 
-Use coupled row selection in all methods. Selected indices must remain unique. Record numerical rank deficiency, breakdown, any rank-revealing fallback and its cost. Silent regularization, dropping a failed seed, or returning a different approximation as though it were the requested method is not allowed. Record the configured rank exhaustion rule; the initial cap is the matrix dimension, with a final partial block if needed. There is no wall-time cutoff.
+## §5.3: index selection, fixed rank
 
-## Stopping and exact error audit
+Source: pp.20–22, Figure 6 and surrounding §5.3 text.
 
-For the first faithful reproduction, method1 uses Algorithm3.1's literal selection-sketch relative residual stopping test. Method3 uses the analogous current selection sketch. The rank-doubling baseline uses its current trial sketch with the same relative threshold. Record these estimators separately from the actual error. These rules are inexpensive heuristics; this study does not attach the independent-test guarantee of Section3.3 to them.
+| Matrix | Dimensions | Construction/source | Target ranks | Block size |
+|---|---:|---|---|---:|
+| Lehmer | 1,000 × 1,000 | MATLAB `gallery('lehmer',1000)` | 150,350,550,750,950 | 50 |
+| Low-Rank PD | 1,000 × 1,000 | Gaussian generating factors with 100 columns; diagonal specification differs between paper footnote 8 and code (see below) | 150,350,550,750,950 | 50 |
 
-After a method returns, evaluate `||A-CUR||_F / ||A||_F` directly in row blocks, outside the timed algorithm. Use direct residual accumulation rather than subtracting nearly equal squared norms. Retain the approximation returned by the algorithm. Do not quietly resume after a false stop or lower the accuracy target. This directly tests whether the nominal stopping rule delivered the requested accuracy.
+Figure 6 compares IterativeCUR using LUPP, QRCP, and Osinsky selection, with SVD and SVDSketch references. The Osinsky variant uses Osinsky for columns and QRCP for rows. The paper omits a runtime comparison because its Osinsky implementation is not optimized.
 
-Required timing fields:
+Script mapping: `selection_test.m`. It sets `ntrials=5` for each IterativeCUR selection rule; runs SVDSketch once per rank and copies that value into five output rows; computes the SVD tail deterministically. Thus five output entries for SVDSketch are not five independent executions.
 
-- `algorithm_seconds`: initial sketch, all selection/core updates, internal stopping checks and all unsuccessful trials.
-- `validation_seconds`: final direct Frobenius residual audit.
-- `verified_total_seconds = algorithm_seconds + validation_seconds`.
-- `generation_seconds`: separately recorded input construction time.
+**Unresolved matrix specification:** footnote 8 (p.20) says to take only the first 100 entries of the diagonal vector defined in §5.2, while describing a 1000 × 1000 matrix. It does not specify how that 100-entry diagonal is embedded. `mat_gen.m` instead builds a full 1000-entry diagonal using n=1000. This difference must remain explicit; neither interpretation is silently substituted for the other.
 
-Only runs with directly measured error at or below the stated tolerance count as successful verified completions. A runtime advantage can be claimed at equal verified accuracy only for such runs. Report unsuccessful returns, their attained errors and elapsed times alongside the successful counts. A plot of successful times alone must show the corresponding failure counts. Comparisons of the selection mechanisms can also use fixed-rank traces, where final-error differences are visible rather than hidden by different stopping decisions.
+**Unresolved checked-in script settings:** comments specify start rank 150 for these matrices, but the active value is 200. Moreover, `mi` from the nominal rank grid is assigned directly to `constants.maxit`, passed as an iteration count, and multiplied by block size in output ranks and SVD tails. As checked in, these units do not implement Figure 6's stated rank grid. The source sets epsilon=1e-14 for IterativeCUR and `max(epsilon,2e-8)` for SVDSketch; these are source settings, not tolerance-driven experiments in the published section. The script starts with `rng(13132,'twister')`, but the Low-Rank PD call to `mat_gen` resets the RNG, as described below. The published figure's exact executed script version is not established by this snapshot.
 
-Classify outcomes as: target met; false stopping (estimated criterion passed but exact target missed); dimension/rank exhausted without target; numerical breakdown; or execution failure. Save partial records when interrupted, without interpreting interruption as algorithmic nonconvergence. Count failures over seeds explicitly; three seeds are not enough to estimate a rare-event failure probability.
+## §5.4: block size, five runs
 
-If pilot false stopping prevents meaningful time-to-tolerance comparisons, introduce the same independent verification policy for all methods in a separately versioned experiment. The original results remain. Derive any risk-controlled threshold from Section3.3 with its independence and repeated-testing assumptions; do not improvise a probability guarantee.
+Source: pp.22–23, Figures 7–8; matrices from Table 3.
 
-## Executed implementation pilot
+| Matrix | Dimensions | Block sizes | Target ranks | Runs per combination |
+|---|---:|---|---|---:|
+| Bayer01 | 57,735 × 57,735 | 5,50,100,500 | 500,1000,1500,2000,2500 | 5 |
+| Low-Rank PD | 30,000 × 30,000 | 5,50,100,500 | 500,1000,1500,2000,2500 | 5 |
 
-Before the three-method study, the faithful recycled-sketch implementation was run on 96 cases. The authoritative configuration is `scripts/run_iterative_cur_pilot.py` and `results/iterativecur/pilot/manifest.json`. It uses n=256/512, b=8/16, tolerances 1e-2/1e-4 and seeds 0/1/2. Controlled matrices are rectangular n by 3n/2: the gap spectrum has n/8 values geometrically spaced from 1 to 0.1 and a flat 1e-6 tail; the gradual spectrum is exp(-linspace(0,12,n)). Gaussian similarity matrices are square and use the two bandwidths below. Matrix generation uses seed 6220+n, separately from algorithm seeds. Full input hashes are recorded.
+Only IterativeCUR with LUPP selection is compared across block sizes here. Figures show median error and median runtime.
 
-This implementation pilot precedes the planned three-method study below; their configurations must not be pooled. It produced 83 verified target hits and 13 false stops, with maximum actual error/target 1.4452. No breakdown occurred. Algorithm time and exact-validation time are separate; input generation was not timed. The raw record includes every run and estimated/actual errors. These are correctness and stopping diagnostics, not a speedup comparison. The initial logging attempt failed on NumPy integer JSON serialization before writing any record; the corrected runner then completed all 96 cases.
+Script mapping: `test_block_parallel.sh` → `test_block.sh` → `low_rank_tester_block.sh` → `rigorous_test_block.m`. The parallel script's paired iteration counts and block sizes produce exactly the five published target ranks for each block size. `test_block.sh` specifies n=30000, generation rank=2000, five samples, oversampling=0, epsilon=1e-20. `rigorous_test_block.m` has only the IterativeCUR-LUPP experiment active. Epsilon=1e-20 is a checked-in source setting; the paper specifies a fixed-rank study, not this tolerance as an accuracy target.
 
-## Initial pilot: explicit matrix families
+## §5.5: huge sparse matrix, one run
 
-Run square matrices at `n in {256,512}`, block/trial sizes `b in {8,16}`, relative tolerances `{1e-2,1e-4}`, and three paired seeds `{0,1,2}`. Run all three methods on each case. This gives 288 method runs for the four families below. Treat these as pilot evidence about correctness, rank adaptation and failure modes, not as large-scale performance evidence.
+Source: pp.23–24, Figure 9.
 
-For the controlled families, generate independent Gaussian matrices and obtain orthonormal `U,V` by QR; form `A=U diag(sigma) V^T`. Let `q=max(4,floor(n/32))`, with singular values indexed from1:
+- Matrix: SuiteSparse `mawi_201512012345`, 18,571,154 × 18,571,154, sparse.
+- Target ranks: **100,200,450,900,1800,3600**.
+- Block size: **50** for IterativeCUR and SVDSketch.
+- Methods: IterativeCUR-LUPP, s-LUPP, SVDSketch.
+- One run per method/rank combination.
+- Figure 9 displays relative error, runtime, FLOPs, and FLOPs per second. The paper reports terminating runs exceeding 12 hours; that is the published experiment's rule, not a newly imposed local runtime cap.
 
-- **Spectral gap:** `sigma_j=1` for `j<=q`; `sigma_j=1e-3 exp(-(j-q)/q)` afterwards.
-- **Gradual decay:** `sigma_j=exp(-(j-1)/q)` for all `j`.
+Script mapping: `big_exp.m`. It loads `matrix_generation/sparse_matrices/mawi_201512012345.mat`, runs the three methods, and sets b=50. Its current `nblocks=[4]` covers only rank 200, not the full published grid. The published ranks correspond to iteration counts 2,4,9,18,36,72.
 
-The exact optimal rank-error curve follows from the singular-value tail. Use it for evaluation and interpretation only. Different tolerances should expose different rank requirements; the construction does not impose an expected successful rank on the algorithm.
+The script uses threshold 1e-16 for IterativeCUR and 1e-7 for SVDSketch with fixed iteration counts. It evaluates CUR errors using a Gaussian right test matrix with ten columns, normalized by sqrt(10), divided by the exact norm of A. For SVDSketch it uses sqrt(norm(A,'fro')² − norm(S,'fro')²)/norm(A,'fro'). It supplies no RNG seed. These are code-specific evaluation details; the paper's figure alone does not specify the estimator. No matrix data are present in the local source snapshot.
 
-For the application families, draw `x_i` independently from the standard Gaussian distribution in three dimensions and form `K_ij=exp(-||x_i-x_j||^2/(2h^2))`. Set `h0` to the median strictly off-diagonal pairwise distance on these pilot samples:
+## Parameter provenance and unresolved differences
 
-- **Gaussian similarities, h=h0.**
-- **Gaussian similarities, h=0.35h0.**
+1. **Randomness.** §5 does not give numeric seeds. `rigorous_test.m` starts with `rng(3,'twister')`; `mat_gen.m` also starts with that setting, then resets to `rng(12123)` for `Low_Rank` and `Low_Rank_PD`. The trials advance the resulting RNG stream sequentially; the harness does not set one separate seed per method/trial. `rigorous_test_block.m` relies on `mat_gen.m` for its reset. `selection_test.m` has the reset interaction stated above; `big_exp.m` has no explicit reset. Adding a custom seed grid would change the supplied protocol. In the installed MATLAB R2023b implementation, `svdsketch.m` lines 94–95 create a local `RandStream('threefry','Seed',0)` on each call, and line 113 draws from it. Consequently, the ten c-67 SVDSketch calls repeat the same sketch realization and measure timing variability; they are not ten independent sketch trials. The CUR methods use the advancing global stream. This observation concerns the installed release and does not establish how the paper's R2025a implementation handles randomness.
+2. **Stopping estimator.** Algorithm 3.1 describes a residual sketch and a norm-of-sketch denominator; §5 footnote 4 discusses using norm(A,'fro') for normalization. The inspected harness actually passes epsilon times norm(A,'fro') to IterativeCUR. `approx_error.m` returns the norm of the residual left sketch multiplied by an additional normalized ten-column Gaussian right sketch. That estimator, rather than an independent confidence-calibrated test, is the supplied experimental code path.
+3. **Sketch size and core solve.** The supplied IterativeCUR code uses ceil(1.1b) normalized Gaussian rows, whereas Algorithm 3.1 prints floor(1.1b). The code recomputes QR of the intersection and applies the approximation as C/T*(U'*R). Its QR-update branch is disabled. Source wrappers set extra row oversampling to zero. These details identify the published implementation; they are not optional enhancements to the baseline.
+4. **Iteration semantics.** With `max_it=0`, the supplied implementation uses floor(min(m,n)/(3b)) when oversampling is zero. Its early-exit condition tests whether the effective max iteration count equals that default, rather than testing the original input directly. Fixed-rank interpretation therefore requires checking the actual called value; do not silently rewrite this condition and call the result the unchanged author baseline.
+5. **Launch defaults.** The current standard, selection, and huge-matrix launch files do not all contain the full published configurations. The mismatches above remain unresolved provenance differences. The block-size launch grid does match §5.4. No replacement dimensions, matrices, tolerances, or trial counts are specified here.
+6. **Threads and environment.** `rigorous_test.m` and `rigorous_test_block.m` call `maxNumCompThreads(8)`. The hardware description lists 48 cores; it does not imply every experiment used 48 computational threads. MATLAB version and author implementation must be recorded when reproducing timings. Source files do not establish the exact runtime environment of every published figure.
 
-The two bandwidths share exactly the same points and ordering. Explain bandwidth as the distance over which similarity decreases. CUR may select different row and column sets and need not preserve symmetry; no PSD-preconditioner or linear-solver claim is made.
+## Course deliverables
 
-Use separate reproducible RNG streams for matrix generation, selection sketches, and any diagnostics. Pair methods by matrix and algorithm seed. The fresh-sketch ablation and recycled method share the first sketch, then diverge only as specified. Save matrix-generation parameters and RNG identifiers.
-
-Pilot checks: correct shapes/index uniqueness; direct residual versus internal estimate; singular core handling; whether errors decrease sufficiently to meet targets; rank relative to the known optimal tail; actual cost distribution. An apparently slower or less accurate outcome remains a result. Validate the returned factorization against a direct small-matrix construction at least once per distinct implementation path before the numerical study.
-
-## Scaling study, separate from the pilot
-
-After pilot correctness issues are resolved, use `n in {1024,2048,4096,8192}`, initial `b=16`, tolerance `1e-4`, and paired seeds `{0,1,2}`. Do not change these parameters separately for each competing method based on its result.
-
-First isolate matrix-size growth with a fixed controlled spectrum: construct thin `U,V` with512 orthonormal columns, set `sigma_j=exp(-(j-1)/32)` for `j=1,...,512`, and form the dense matrix `U diag(sigma) V^T`. This preserves a fixed approximation difficulty as n grows; disclose the fixed algebraic rank and the fact that algorithms do not receive it. Matrix generation and its thin factors are unavailable to the algorithms and excluded from algorithm time. This avoids an unintended full dense QR construction merely to generate the largest test.
-
-Compare methods1 and2 on the full size grid. Include method3 at `n=2048` and `8192` to determine whether repeated full-matrix sketching explains the measured difference. Record all completed times and attained ranks, not only speedup. Count full-matrix sketch products and their widths; a small number of wide matrix products is not the same work as the same number of narrow products.
-
-If required memory cannot be allocated, record that configuration as not run with its reason; do not invent an estimated completed time. There is no time-limit-based removal of a slow method. A rank cap introduced for a later experiment must be shared, explicit, and accompanied by target-not-reached records.
-
-## Application study: compressing similarities
-
-Use the same four sizes and three seeds on nested Gaussian point sets, with both bandwidths. Define `h0` once per seed from the first1024 points, excluding diagonal pairs; retain it across sizes. This holds the meaning of the kernel fixed while matrix size grows. Begin with `b=16`, tolerance `1e-4`, methods1 and2. Interpret attained-rank growth rather than assuming constant rank.
-
-Report verified Frobenius error, retained row/column count, total factor storage, and construction time. Storage includes C, R, core factors, and sketch/workspace; separate input storage from additional storage. Compression is useful only when these factors are actually smaller than the input matrix. A small selection sketch by itself is not evidence of small total memory.
-
-One untimed representative matrix-vector application can illustrate the meaning of the compressed similarity operator. If application acceleration is later claimed, explicitly time enough matched products to measure it and include construction amortization; it is not required for the initial construction-time question.
-
-## Block-size study and mechanism interpretation
-
-At `n=2048`, use `b in {8,16,32,64,128}`, tolerance `1e-4`, seeds `{0,1,2}`, and the fixed-spectrum scaling matrix plus both Gaussian bandwidths. Compare methods1 and3 so the study separates block width from recycling. Present error versus attained rank and completed time versus block size in separate figures or clearly separate panels, not overlaid metrics.
-
-The fixed-spectrum case tests recovery of rank much larger than the sketch width. Gaussian cases test whether the same setting transfers when the spectrum changes. Record total selected rank: blocks can overshoot the rank needed for tolerance, and larger blocks can trade better matrix-multiplication efficiency for extra retained columns. Do not call the fastest observed block width universally optimal.
-
-## Required records and figures
-
-Each run record includes experiment version, method/revision, family, n, seed streams, b, sketch width, tolerance, returned rank, iteration/trial count, internal error estimate, exact relative error, status, timing components, core handling, selected indices, and storage accounting. Preserve iteration traces with estimated error and cumulative algorithm time. Exact checkpoint curves used for diagnostics are measured separately and never silently charged to one method but not another.
-
-Figures should answer distinct questions:
-
-1. Matrix and CUR factors: actual selected rows/columns and residual heatmaps on a small representative input.
-2. True error versus rank, with the known singular-value-tail reference on controlled matrices.
-3. Actual completed time versus increasing n, annotated with successful/failed run counts where necessary.
-4. Time versus block size, paired with a separate retained-rank or accuracy comparison.
-5. Initial sketch versus subsequent construction cost for recycled/fresh variants when it explains the outcome.
-
-Use means with observed ranges for three seeds, preserving raw records. Do not claim statistical significance or rare-event reliability. Show both methods' actual times before deriving speedup; distinguish ratios of mean times from averages of paired speedups.
-
-## Theory and subsequent decision
-
-Explain the cached residual identity, the dependence between row and column selection, and the distinction between fixed sketch width and growing factors. Discuss the approximation-addition identity in Lemma4.2 as a mechanism explanation. Theorem4.4 uses Osinsky selection, not the default LUPP implementation; Remark4.5 includes heuristic assumptions. State that distinction when interpreting measurements.
-
-After faithful pilot reproduction, select at most one modification only if an observed issue motivates it and predicts a measurable change. Possible decisions include improving stopping after actual false stops or changing core maintenance after measured dominance; these are alternatives, not a preplanned package. Preserve the original algorithm as the comparison and test the change on new paired seeds before broader claims. Do not add a modification solely to advertise novelty.
-
-A seven-minute presentation should move from unknown required rank, to CUR and the recycled residual sketch, to measured accuracy, scaling, and the block-size tradeoff, ending with the supported answer. It should not present this plan as results or declare the project successful before the measurements exist.
+The [official project requirements](https://www.cs.cornell.edu/courses/cs6220/2026fa/assignments/project.md) require implementation/testing, a meaningful application or model application, and theoretical discussion, with flexible relative emphasis. They request reading and interpreting a couple of relevant papers or more depending on group size, appropriate citations for algorithms and software, acknowledgement of AI support, and student understanding of the submitted work. Required deliverables are proposal, presentation, and report. The [presentation requirements](https://www.cs.cornell.edu/courses/cs6220/2026fa/assignments/project-presentation.md) call for a brief overview of the task and relevant implementation/application/theory content. The seven-minute duration is the user's requirement; it is not a numeric limit stated in these cached official instructions.

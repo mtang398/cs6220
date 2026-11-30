@@ -3,106 +3,44 @@ project:
   title: Compressing a Matrix Without Knowing Its Rank
   short_name: cs6220-iterativecur
   root: .
-  success_condition: Investigate IterativeCUR with a faithful implementation, Gaussian
-    similarity application, theory and verified experiments; present a coherent seven-minute
-    story and aligned report. Optional improvements require mathematical support.
-    User instruction keeps acceptance open.
+  success_condition: Substantive new method with theoretical support, evaluated in
+    the original IterativeCUR paper experiments against faithful author baselines
+    and IterativeCUR; course implementation, application and theory; clear seven-minute
+    slides and aligned report. Research remains active.
 target_venue:
   name: Cornell CS 6220 course project
   year: '2026'
   mode: course_project
 stage:
-  current: artifact_review
-  gate: 'OPEN: completed experiments integrated; scientific and presentation review
-    in progress'
+  current: faithful_reproduction_and_candidate_development
+  gate: 'OPEN: faithful paper experiment reproduction and new-method research remain
+    incomplete'
   updated_at: '2026-11-30'
 artifacts:
   proposal: proposal/proposal.tex
   proposal_pdf: proposal/proposal.pdf
   instructor_feedback: docs/instructor-feedback.txt
   prior_state: docs/prior-kernel-project-state.yaml
-  research_plan: docs/iterativecur-experiment-plan.md
   literature_notes: docs/iterativecur-notes.txt
   bibliography: literature/iterativecur.bib
   implementation: src/nystrom_project/iterative_cur.py
-  independent_validation: src/nystrom_project/iterative_cur_validated.py
-  calibration: src/nystrom_project/calibrated_cur.py
-  course_protocol: scripts/run_iterative_cur_study.py
   course_report: docs/iterativecur-report.tex
-  course_report_pdf: docs/iterativecur-report.pdf
   course_presentation: docs/iterativecur-slides.tex
-  course_presentation_pdf: docs/iterativecur-slides.pdf
   course_state: docs/iterativecur-project-state.json
-  course_results: results/iterativecur/paired/analysis.json
-  course_scaling_results: results/iterativecur/scaling/analysis.json
   course_matrix_visual_source: scripts/plot_iterative_cur.py
-  course_story_visual_source: scripts/plot_iterative_cur_scaling.py
-  theory: docs/iterativecur-theory.md
-  theory_review: docs/iterativecur-theory-review.md
   build: scripts/build-iterativecur.sh
-claims:
-- id: paired-accuracy
-  statement: Original recycled stopping meets283of320 distinct configuration targets;37false
-    stops retained.
-  evidence: results/iterativecur/paired/analysis.json
-- id: independent-validation
-  statement: Adjusted independent stopping meets320of320 observed targets with128monitor
-    rows.
-  evidence: results/iterativecur/stopping/analysis.json
-- id: chernoff-calibration
-  statement: At fixed128monitor rows anddelta.05, sharper standardGaussian bound saves
-    steps in45of320 configurations;275unchanged;alltargetsmet.
-  evidence: results/iterativecur/calibrated-stopping/comparison.json
+  candidate_analysis: docs/iterativecur-candidate-analysis.md
+  research_plan: docs/iterativecur-experiment-plan.md
+claims: []
 experiments:
-- id: pilot
-  config: results/iterativecur/pilot/manifest.json
-  status: complete
-  output: results/iterativecur/pilot/
-  completed_runs: 96
-- id: paired
-  config: results/iterativecur/paired/manifest.json
-  status: complete
-  output: results/iterativecur/paired/
-  completed_runs: 1920
-- id: stopping
-  config: results/iterativecur/stopping/manifest.json
-  status: complete
-  output: results/iterativecur/stopping/
-  completed_runs: 960
-- id: scaling
-  config: results/iterativecur/scaling/manifest.json
-  status: complete
-  output: results/iterativecur/scaling/
-  completed_runs: 288
-- id: calibrated-stopping
-  config: results/iterativecur/calibrated-stopping/manifest.json
-  status: complete
-  output: results/iterativecur/calibrated-stopping/
-  completed_runs: 320
-- id: calibration-paired
-  config: results/iterativecur/calibration-paired/manifest.json
-  status: complete
-  output: results/iterativecur/calibration-paired/
-  completed_runs: 1280
-reviews:
-- type: Gaussian calibration proof
-  status: same-family provisional review; exact-arithmetic assumptions stated
-  artifact: docs/iterativecur-theory-review.md
-- type: paired experimental interpretation
-  status: independently reviewed
-  artifact: docs/iterativecur-results-review.md
-- type: scaling and figure interpretation
-  status: independently reviewed
-  artifact: docs/iterativecur-scaling-review.md
-- type: report sentence and numerical audit; slide flow and page inspection
-  status: reviewed; two precision corrections incorporated; user acceptance open
-  artifact: docs/iterativecur-project-state.json
-- type: paired calibration timing analysis
-  status: independently recomputed from raw runs;320configuration units;descriptive
-    quartiles
-  artifact: results/iterativecur/calibration-paired/comparison.json
+- id: paper-c67
+  config: results/iterativecur/paper/c67/preparation-manifest.json
+  status: completed
+  output: results/iterativecur/paper/c67/build/author/src/csvs
+  execution: results/iterativecur/paper/c67/execution-state.json
+reviews: []
 revision_ledger:
-  status: iterativecur_course_project_active
+  status: paused_for_transfer
   record: docs/iterativecur-project-state.json
   scientific_success_achieved: false
   prior_record: docs/prior-kernel-project-state.yaml
