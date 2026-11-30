@@ -49,7 +49,7 @@ We study matrix approximation on three inputs from the IterativeCUR experiments 
  \norm{(A-\widehat A)x}_2\leq\norm{A-\widehat A}_F\norm{x}_2.
  \label{eq:action}
 \end{equation}
-For a concrete application, G7Jac200 is a Jacobian from an economic model \cite{g7source}. If $f(x)$ denotes the model equations, a small change $h$ in the variables produces the linearized response $f(x+h)-f(x)\approx J(x)h$. A cross approximation of $J(x)$ represents this response as $C W^{-1}R h$: selected rows retain original model equations, and selected columns retain their responses to selected variables. Equation~\eqref{eq:action} bounds the error in this linearized response for any $h$. Small components of $W$ separate the coupling calculation into independent systems.
+For a concrete application, G7Jac200 is a Jacobian from an economic model \cite{g7source}. If $f(x)$ denotes the model equations, a small change $h$ in the variables produces the linearized response $f(x+h)-f(x)\approx J(x)h$. A cross approximation of $J(x)$ represents this response as $C W^{-1}R h$: selected rows retain the derivatives of selected model equations, and selected columns retain derivatives with respect to selected variables. Equation~\eqref{eq:action} bounds the error in this linearized response for any $h$. Small components of $W$ separate the coupling calculation into independent systems.
 
 Our measurements concern the construction of this representation and its matrix error. The error criterion is relative Frobenius error, $\norm{A-\widehat A}_F/\norm A_F$, where $\norm A_F^2=\sum_{ij}a_{ij}^2$.
 

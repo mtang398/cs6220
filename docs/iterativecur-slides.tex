@@ -75,6 +75,8 @@
 \source{Compare methods at a prescribed error tolerance or a fixed approximation rank. G7Jac200 is an economic-model Jacobian (SuiteSparse).}
 \end{frame}
 
+
+
 \begin{frame}{Existing Methods}
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=.9cm,every node/.style={font=\small},flow/.style={->,thick,muted}]
@@ -201,62 +203,89 @@ e=\frac{\|H-\sum_\ell K_\ell\|_F}{\|A\|_F}
 \source{Triangle inequality in exact arithmetic. Component norms are computed from small QR factors. Checks occur every 250 pairs; full derivation in the report.}
 \end{frame}
 
-\begin{frame}{Effect of Coupling}
-\small G7Jac200\quad$\cdot$\quad500 selected pairs\quad$\cdot$\quad relative Frobenius error
-\vspace{.4cm}
-\begin{columns}[c,onlytextwidth]
-\begin{column}{.68\linewidth}
-\begin{tikzpicture}[x=18cm,y=1cm,every node/.style={font=\normalsize}]
-\node[anchor=west] at (0,2.9) {Diagonal selection};
-\fill[warm!80] (0,2.3) rectangle (.249821,2.6);
-\node[anchor=west] at (.256,2.45) {0.2498};
-\node[anchor=west] at (0,1.8) {CC-CUR};
-\fill[teal] (0,1.2) rectangle (.173260,1.5);
-\node[anchor=west] at (.180,1.35) {0.1733};
-\node[anchor=west] at (0,.7) {IterativeCUR};
-\fill[muted!65] (0,.1) rectangle (.172876,.4);
-\node[anchor=west] at (.180,.25) {0.1729};
-\draw[muted!35] (0,-.1)--(.28,-.1);
-\foreach \x/\lab in {0/0,.1/0.1,.2/0.2}{\node[below,muted,font=\small] at (\x,-.1) {\lab};}
-\end{tikzpicture}
-\end{column}
-\begin{column}{.28\linewidth}
-{\color{teal}\fontsize{32}{36}\selectfont\bfseries30.6\%\par}
-\medskip
-\large lower error than independent selections
-\end{column}
-\end{columns}
-\vspace{.25cm}
-\small The diagonal variant permits only independent pairs. CC-CUR retains their local interactions.
-\source{Same matrix, entry ordering, pair count, and error evaluator for the diagonal variant and CC-CUR. Diagonal: one call; deterministic CC-CUR: five; IterativeCUR: median of five. On c-67, diagonal selection already attains similar accuracy.}
-\end{frame}
-
-\begin{frame}{Construction Time}
-\small Approximately 60,000 rows per matrix; original baseline implementations.
-\par\smallskip
-{\centering\includegraphics[width=\linewidth]{../results/iterativecur/component-figures/component-construction-times.pdf}\par}
-\source{Complete construction time: median and observed min--max over five calls (c-67 baselines: ten). MATLAB R2023b, 8 threads. Loading and final-error evaluation excluded. SVDSketch: randomized SVD; s-LUPP: sketched LU.}
-\end{frame}
-
-\begin{frame}{Approximation Error}
+\begin{frame}{Results}
+\small Three published sparse benchmarks; matched approximation ranks.
+\vspace{.1cm}
 \begin{center}
-\renewcommand{\arraystretch}{1.3}
-\setlength{\tabcolsep}{16pt}
-\begin{tabular}{lrrr}
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{@{}lrr@{\hspace{.45cm}}rr@{\hspace{.45cm}}rr@{}}
 \toprule
-& c-67 & G7Jac200 & Bayer01\\
-Rank &1500&500&500\\
-Error units &$\times10^{-4}$&&$\times10^{-4}$\\\midrule
-SVDSketch &4.687&.1535&7.765\\
-s-LUPP &4.669&.1749&7.595\\
-IterativeCUR &4.667&.1729&7.604\\[3pt]
-\textcolor{teal}{\textbf{CC-CUR}} &\textcolor{teal}{\textbf{4.655}}&\textcolor{teal}{\textbf{.1733}}&\textcolor{teal}{\textbf{7.539}}\\
+&\multicolumn{2}{c}{\textbf{c-67}}&\multicolumn{2}{c}{\textbf{G7Jac200}}&\multicolumn{2}{c}{\textbf{Bayer01}}\\
+&\multicolumn{2}{c}{$r=1500$}&\multicolumn{2}{c}{$r=500$}&\multicolumn{2}{c}{$r=500$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Method &Time (s)&Error&Time (s)&Error&Time (s)&Error\\
+& &$\times10^{-4}$&&& &$\times10^{-4}$\\
+\midrule
+SVDSketch &101.64&4.687&23.36&\textbf{0.1535}&23.21&7.765\\
+s-LUPP &14.86&4.669&4.27&0.1749&4.84&7.595\\
+IterativeCUR &10.46&4.667&3.95&0.1729&4.31&7.604\\[2pt]
+\textcolor{teal}{\textbf{CC-CUR}} &\textcolor{teal}{\textbf{2.63}}&\textbf{4.655}&\textcolor{teal}{\textbf{1.13}}&0.1733&\textcolor{teal}{\textbf{1.02}}&\textbf{7.539}\\
 \bottomrule
 \end{tabular}
 \end{center}
-\small c-67 meets its $0.01$ target. G7 and Bayer reach the fixed-rank cap before their configured targets.
-\medskip
-\claim{CC-CUR: similar errors, $3.5$--$4.2\times$ faster construction.}
-\source{Median relative Frobenius errors. G7/Bayer targets: $3\times10^{-7}$/$2\times10^{-7}$. SVDSketch achieves lower G7 error. Sources: IterativeCUR, author code, SuiteSparse. Full references and AI-tool disclosure in the report.}
+\vspace{.08cm}
+{\color{teal}\bfseries $3.5$--$4.2\times$ faster than IterativeCUR, with similar error.\par}
+\small SVDSketch gives the lowest error on G7Jac200.
+\source{Median full construction time and relative Frobenius error; five calls (c-67 baselines: ten). Loading and final-error evaluation excluded. MATLAB R2023b, 8 threads.}
+\source{c-67 meets its $0.01$ target; G7Jac200/Bayer01 reach rank 500 before their $3\times10^{-7}$/$2\times10^{-7}$ targets. Original baseline implementations. Full settings and references in the report.}
+\end{frame}
+
+\begin{frame}{Ablation Study}
+\small How does allowing connected pairs affect construction time and error?
+\begin{center}
+\begin{tikzpicture}[x=.4cm,y=.3cm]
+\foreach \i in {0,...,4}{\fill[teal!65] (\i,4-\i) rectangle +(1,1);}
+\draw[step=1,muted!25] (0,0) grid (5,5);
+\node[font=\small,align=center] at (2.5,-1) {Singleton components};
+\fill[teal!65] (11,3) rectangle (13,5);
+\fill[blueblock!55] (13,0) rectangle (16,3);
+\draw[step=1,muted!25] (11,0) grid (16,5);
+\node[font=\small,align=center] at (13.5,-1) {Larger components};
+\node[font=\small,muted] at (8,2.5) {$W$};
+\end{tikzpicture}
+\end{center}
+\vspace{-.15cm}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{10pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{c-67, $r=1500$}&\multicolumn{2}{c}{G7Jac200, $r=500$}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Component size limit &Time (s)&Error ($\times10^{-4}$)&Time (s)&Error\\
+\midrule
+1 &0.36&4.876&0.24&0.2498\\
+250 (CC-CUR) &2.63&4.655&1.13&0.1733\\
+\bottomrule
+\end{tabular}
+\end{center}
+\small Larger components reduce G7 error by 30.6\%, with higher construction cost. On c-67, singleton components already give similar error.
+\source{Same entry ordering, selected counts, and error checks every 250 pairs. Singleton variant: one call; CC-CUR: median of five. Diagrams show schematic intersections.}
+\end{frame}
+\begin{frame}{Application: Model Sensitivity}
+\small G7Jac200 is a Jacobian from an economic model with 59,310 variables.
+\par\smallskip
+\small $f(x)$: model equations; $h$: a small change in the variables $x$.
+\[
+J_{ij}=\frac{\partial f_i}{\partial x_j},\qquad
+\underbrace{f(x+h)-f(x)}_{\text{change in model equations}}\approx Jh.
+\]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\normalsize}]
+\node[align=center] at (0,0) {Variable changes\\$h$};
+\draw[->,thick,muted] (1.25,0)--(2.1,0);
+\node[draw=teal,fill=wash,minimum width=2cm,minimum height=.85cm] at (3.2,0) {$Rh$};
+\draw[->,thick,muted] (4.3,0)--(5.2,0);
+\node[draw=teal,fill=wash,minimum width=2cm,minimum height=.85cm] at (6.3,0) {$CW^{-1}(Rh)$};
+\draw[->,thick,muted] (7.4,0)--(8.2,0);
+\node[align=center] at (9.5,0) {Approximate\\linear response};
+\node[muted,font=\small] at (3.2,-.85) {$r$ coordinates};
+\end{tikzpicture}
+\end{center}
+\small CC-CUR gives $J\approx CW^{-1}R$; each component of $W$ is solved independently.
+\[
+\|Jh-CW^{-1}Rh\|_2\leq\|J-CW^{-1}R\|_F\,\|h\|_2.
+\]
+\source{G7Jac200: CEPII G7marmotte economic model, SuiteSparse. The bound concerns the linear response; the model linearization is a separate approximation.}
 \end{frame}
 \end{document}
