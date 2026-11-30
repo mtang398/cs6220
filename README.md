@@ -1,6 +1,6 @@
-# CUR with Small Connected Components
+# Connected-Component CUR (CC-CUR)
 
-CS6220 course project on constructing CUR approximations of sparse matrices. The method selects original row–column pairs, factors the connected components of their intersection with local QR updates, and uses a componentwise residual bound to decide when to stop.
+CS6220 course project on efficient low-rank approximation of sparse matrices. CC-CUR constructs an approximation from original nonzero entries and local factors, avoiding the global Gaussian projection used by the reference IterativeCUR implementation. A componentwise residual bound controls stopping.
 
 - [Presentation](docs/iterativecur-slides.pdf) · [LaTeX source](docs/iterativecur-slides.tex)
 - [Report](docs/iterativecur-report.pdf) · [LaTeX source](docs/iterativecur-report.tex)

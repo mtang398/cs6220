@@ -1,6 +1,6 @@
 # 实验与复现入口
 
-当前方法为 `research/iterativecur/component_core_cur.m`。正式实验已经完成：c-67、G7Jac200、Bayer01 上的新方法各五次；原始基线在 c-67 上各十次，另外两个矩阵上各五次。结果见 [正式汇总](../results/iterativecur/formal-comparison/component-formal-summary.json)。默认任务队列为空。
+当前方法为 Connected-Component CUR（CC-CUR），实现在 `research/iterativecur/component_core_cur.m`。正式实验已经完成：c-67、G7Jac200、Bayer01 上的新方法各五次；原始基线在 c-67 上各十次，另外两个矩阵上各五次。结果见 [正式汇总](../results/iterativecur/formal-comparison/component-formal-summary.json)。默认任务队列为空。
 
 ## 环境与数据
 

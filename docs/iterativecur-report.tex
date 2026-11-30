@@ -11,27 +11,35 @@
 \newcommand{\norm}[1]{\left\lVert#1\right\rVert}
 \newcommand{\rank}{\operatorname{rank}}
 \newtheorem{proposition}{Proposition}
-\title{CUR Approximation with Small Connected Components}
+\title{Connected-Component CUR: Sparse Entry Selection with Local Couplings}
 \author{CS 6220: Data-sparse Matrix Computations\\Course Project}
 \date{Fall 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-CUR approximation represents a matrix using selected original columns and rows. For sparse inputs, these factors retain sparse entries, while their intersection determines how the selected coordinates interact. We investigate selecting rows and columns so that this intersection consists of small independent blocks. Our construction examines large input entries, accepts pairs whose connected components remain small and nonsingular, and updates their QR factorizations locally. A bound on the Schur-complement residual provides an adaptive stopping rule. Experiments on three published IterativeCUR benchmarks give median construction times of 2.630, 1.129, and 1.020 seconds over five calls for c-67, G7Jac200, and Bayer01, respectively. Relative to the corresponding IterativeCUR medians, these give speedups of 3.98, 3.50, and 4.23, with similar attained Frobenius errors. The experiments connect the selected intersection structure to a practical low-rank representation formed from original sparse data.
+CUR approximations retain original rows and columns, allowing their factors to inherit input sparsity. Efficient randomized constructions select these coordinates using small sketches, but the Gaussian implementation of IterativeCUR stores a dense sketch and its sketched-residual updates even for a sparse input. We investigate an alternative construction that selects directly from original nonzero entries without forming a full-matrix random projection. Connected-Component CUR (CC-CUR) groups interacting selected pairs into small components, maintains their factors through local QR updates, and uses a componentwise residual bound for adaptive stopping. On three published sparse benchmarks, five-call median construction times are 2.630, 1.129, and 1.020 seconds for c-67, G7Jac200, and Bayer01, respectively. These give speedups of 3.98, 3.50, and 4.23 over the corresponding IterativeCUR medians, with similar attained CUR errors at matched approximation ranks. The construction reaches the requested tolerance on c-67; the other two comparisons use fixed output sizes. These results demonstrate an alternative to sketch-guided CUR construction on the tested sparse matrices.
 \end{abstract}
 
 \section{Low-rank approximation from sparse matrix entries}
-Can original rows and columns capture a large sparse matrix accurately while keeping their selected interactions inexpensive to factor? We investigate selection that restricts these interactions to small independent groups. For $A\in\R^{m\times n}$, choose ordered index sets $I,J$ with $|I|=|J|=r$. Their columns, rows, and nonsingular intersection define the cross approximation \cite{cur,voronin}
+Low-rank approximation represents a large matrix $A\in\R^{m\times n}$ through a smaller set of directions. CUR decompositions retain original columns and rows, preserving their interpretation as measured variables or model equations and allowing the factors to inherit input sparsity. The computational task is to construct these approximations efficiently at a specified accuracy or output size.
+
+Randomized methods use a sketch to identify informative coordinates. IterativeCUR selects columns from a recycled sketch of the current approximation residual and uses corresponding residual columns to select rows \cite{iterativecur}. Reusing the sketch and updating the factors makes adaptive construction efficient. The residual guides each selection toward directions that the current approximation has not captured.
+
+Input sparsity reduces the storage of the selected factors and the cost of their products, but it does not remove the dense Gaussian sketch or its residual updates. Section~3.4 of the IterativeCUR paper identifies the initial sketching cost and the $O(bn)$ storage for the sketch and column residual, where $b$ is the selection block size. In the published Gaussian implementation, a mixing matrix $S\in\R^{c\times m}$ produces $SA\in\R^{c\times n}$, where $c=\lceil1.1b\rceil$. For G7Jac200, $A$ contains 717,620 nonzeros, whereas $SA$ has $275\times59{,}310=16{,}310{,}250$ entries at $b=250$. These dimensions correspond to 124.44~MiB for $SA$ alone in double precision. The paper also discusses sparse-sign and trigonometric sketches as alternatives for reducing initial sketching cost.
+
+This motivates a construction that obtains selection information directly from the sparse input while controlling approximation error. Original entry magnitudes are readily available, but do not indicate whether a selected pair contributes a new direction or whether the intersection amplifies error. We investigate whether a construction using this information can retain the approximation quality of sketch-based CUR methods at lower complete construction cost.
+
+Choose ordered index sets $I,J$ with $|I|=|J|=r$. Their columns, rows, and nonsingular intersection define the cross approximation \cite{cur,voronin}
 \begin{equation}
  C=A[:,J],\qquad R=A[I,:],\qquad W=A[I,J],\qquad
  \widehat A=CW^{-1}R.
  \label{eq:cur}
 \end{equation}
-Both $C$ and $R$ inherit the sparsity of the corresponding input subsets. Applying the approximation consists of computing $Rx$, solving a system with $W$, and multiplying by $C$.
+Both $C$ and $R$ inherit the sparsity of the corresponding input subsets. The intersection $W$ couples the selected coordinates: applying the approximation consists of computing $Rx$, solving a system with $W$, and multiplying by $C$.
 
-When the selected coordinates separate into small independent groups, the system with $W$ separates into local solves. Row and column selection must therefore capture the matrix accurately while preserving these groups. This creates a concrete choice at each new pair: its cross entries can retain the separation or merge several groups into a larger coupled system.
+Connected-Component CUR (CC-CUR) scans original nonzero entries in decreasing magnitude and groups interacting selected row--column pairs into connected components. A new pair can merge existing groups; it is accepted when the merged component is nonsingular and remains within a prescribed size. Local QR updates maintain the component factors, and a bound on the original-matrix residual supplies a sufficient stopping test. Thus the construction uses original entries for selection and local factors for approximation and error assessment, without maintaining a random sketch of the selection residual.
 
-Our construction orders nonzero entries by magnitude and grows the selected intersection through compatible row--column pairs. A pair can connect previously independent groups; the algorithm permits the connection when the resulting component stays within a prescribed size and remains nonsingular. Local QR updates maintain the factors. A bound on the approximation error determines when enough pairs have been selected. The construction thus links a structural selection rule to both a representation and an accuracy criterion.
+Our experiments measure complete construction time and attained relative Frobenius error against the original IterativeCUR baselines. The measured time differences compare whole algorithms, including their different selection, factorization, and error-assessment procedures. A separate comparison in Section~\ref{sec:diagonal} examines the role of allowing coupled selections within CC-CUR.
 
 We study matrix approximation on three inputs from the IterativeCUR experiments \cite{iterativecur}. Their applications span nonlinear optimization, an economic model, and chemical process simulation. At the matrix level, the approximation provides a reduced representation of the linear action:
 \begin{equation}
@@ -43,7 +51,7 @@ For a concrete application, G7Jac200 is a Jacobian from an economic model \cite{
 
 Our measurements concern the construction of this representation and its matrix error. The error criterion is relative Frobenius error, $\norm{A-\widehat A}_F/\norm A_F$, where $\norm A_F^2=\sum_{ij}a_{ij}^2$.
 
-\section{Selecting a locally factored intersection}
+\section{Connected-Component CUR}
 \subsection{Connected components of the selected coordinates}
 Index the selected pairs by $p=1,\ldots,r$, so pair $p$ contains original row $i_p$ and column $j_p$. Make an undirected graph on these positions: positions $p,q$ are connected by an edge whenever $A[i_p,j_q]\ne0$ or $A[i_q,j_p]\ne0$. Its connected components partition $W$. Reordering the pair positions by component gives
 \begin{equation}
@@ -53,7 +61,7 @@ Index the selected pairs by $p=1,\ldots,r$, so pair $p$ contains original row $i
 \end{equation}
 This structure belongs to the selected intersection. Entries connecting selected coordinates to the unselected part of $A$ can have arbitrary support.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=.95\linewidth]{../results/iterativecur/component-figures/component-core.pdf}
 \caption{A schematic selected intersection $W$ before and after reordering its rows and columns by connected component. The three diagonal blocks can be factored independently; every entry outside these blocks is zero. Colors identify component membership.}
@@ -66,6 +74,7 @@ We bound each component size by $b$, using the same $b$ as the number of new pai
 \]
 can be represented exactly by selecting both its rows and columns. A diagonal-intersection restriction permits only one pair from this block and cannot recover it exactly. Allowing components therefore enlarges the class of interactions that the selected factors can represent.
 
+\Needspace{19\baselineskip}
 \subsection{Selection and local updates}
 The implementation sorts the nonzeros of $A$ by decreasing absolute value. For each candidate entry $a_{ij}$, it performs the following steps.
 \begin{enumerate}
@@ -101,7 +110,7 @@ Ordering selected rows and columns first gives
  =\begin{bmatrix}W&F\\B&BW^{-1}F\end{bmatrix}.
  \label{eq:residual}
 \end{equation}
-Thus the selected rows and columns are reproduced exactly in exact arithmetic. The remaining error is the Schur complement $H-BW^{-1}F$. The unselected entries $H$ alone cannot determine the error: coupling through $W$ also contributes. Components make that contribution separable for a computable upper bound.
+Thus the selected rows and columns are reproduced exactly in exact arithmetic. The remaining error is the Schur complement $H-BW^{-1}F$. The unselected entries $H$ alone cannot determine the error: coupling through $W$ also contributes. Components make that contribution separable for a computable upper bound. Writing $K_\ell=B_\ell W_\ell^{-1}F_\ell$ for component $\ell$'s contribution to the predicted unselected block gives $BW^{-1}F=\sum_\ell K_\ell$.
 
 \Needspace{16\baselineskip}
 \begin{proposition}
@@ -178,13 +187,37 @@ The baselines are MATLAB SVDSketch, sketched LU with partial pivoting (s-LUPP), 
 
 Construction time includes entry sorting, pair selection, factor updates, stopping checks, factor extraction, constructor logging, and saving the constructor record before the wrapper returns. The original \texttt{decomp\_test} and \texttt{BigNorm} routines evaluate actual relative Frobenius error after the construction timer. Matrix loading and final error evaluation are outside the reported construction times for every method.
 
-We run the same deterministic component constructor five times on each matrix. Baselines have ten calls per method on c-67 and five on both G7Jac200 and Bayer01. Each batch starts its random stream at seed~3; these are repeated calls, not independent-seed experiments. The candidate returns identical selected indices, bounds, and errors across its five calls on each matrix. Table~\ref{tab:results} reports the median and full observed range of construction times, retaining every call in each batch.
+We run the same deterministic CC-CUR constructor five times on each matrix. Baselines have ten calls per method on c-67 and five on both G7Jac200 and Bayer01. Each batch starts its random stream at seed~3; these are repeated calls, not independent-seed experiments. CC-CUR returns identical selected indices, bounds, and errors across its five calls on each matrix. Table~\ref{tab:results} reports the median and full observed range of construction times, retaining every call in each batch.
+
+\subsection{Accuracy gained by retaining couplings}
+\label{sec:diagonal}
+We compare CC-CUR with the diagonal restriction of the same decreasing-magnitude selection rule. The restricted construction accepts $(i,j)$ only if $A[i,J]=0$ and $A[I,j]=0$, so every selected component is a singleton. Both constructions check stopping after each 250 accepted pairs. The comparison therefore changes which pairs can be selected while preserving the checkpoint interval. On G7Jac200, both use the same rank-500 cap, threshold, input matrix, and original error evaluator. The diagonal variant is implemented separately with scalar factors and a scalar correction bound.
+
+\begin{table}[htbp]
+\centering
+\caption{Diagonal selection and CC-CUR at matching output counts. Diagonal times are individual calls; CC-CUR times are medians of the five-call batches in Table~\ref{tab:results}. Errors are actual relative Frobenius errors.}
+\label{tab:diagonal}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Matrix & Construction & Pairs & Time (s) & Error & Calls\\
+\midrule
+c-67 & Diagonal restriction & 1500 & 0.364 & $4.8759\!\times\!10^{-4}$ & 1\\
+ & CC-CUR & 1500 & 2.630 & $4.6548\!\times\!10^{-4}$ & 5\\
+\midrule
+G7Jac200 & Diagonal restriction & 500 & 0.245 & 0.249821 & 1\\
+ & CC-CUR & 500 & 1.129 & 0.173260 & 5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On G7Jac200, permitting component mergers changes the selected pairs and reduces error by 30.65\% at the same count. Its error approaches the IterativeCUR result while retaining a lower median construction time. The diagonal construction itself is faster in the recorded calls and uses scalar factors and stricter selection checks. On c-67, the diagonal restriction already satisfies the requested tolerance and is substantially faster than CC-CUR. Allowing couplings therefore broadens the selection rule at an additional construction cost; the accuracy benefit depends on the matrix.
 
 \Needspace{24\baselineskip}
 \subsection{Construction time and attained accuracy}
 \begin{table}[H]
 \centering
-\caption{Construction results over repeated calls. Time is reported as median and minimum--maximum range; error is the median actual relative Frobenius error. All calls return 1500 components or selected pairs on c-67 and 500 on G7Jac200 and Bayer01.}
+\caption{Construction results over repeated calls. Time is reported as median and minimum--maximum range; error is the median actual relative Frobenius error. Reported approximation ranks are 1500 on c-67 and 500 on G7Jac200 and Bayer01.}
 \label{tab:results}
 \small
 \setlength{\tabcolsep}{5pt}
@@ -195,26 +228,26 @@ Matrix & Method & Median (s) & Range (s) & Error & Calls\\
 c-67 & SVDSketch & 101.636 & 99.846--104.115 & $4.6868\!\times\!10^{-4}$ & 10\\
  & s-LUPP & 14.857 & 13.681--16.081 & $4.6691\!\times\!10^{-4}$ & 10\\
  & IterativeCUR & 10.460 & 9.723--11.211 & $4.6667\!\times\!10^{-4}$ & 10\\
- & Component CUR & 2.630 & 2.450--3.776 & $4.6548\!\times\!10^{-4}$ & 5\\
+ & CC-CUR & 2.630 & 2.450--3.776 & $4.6548\!\times\!10^{-4}$ & 5\\
 \midrule
 G7Jac200 & SVDSketch & 23.357 & 22.791--23.881 & 0.153524 & 5\\
  & s-LUPP & 4.269 & 3.859--4.556 & 0.174904 & 5\\
  & IterativeCUR & 3.949 & 3.806--4.039 & 0.172876 & 5\\
- & Component CUR & 1.129 & 1.006--2.851 & 0.173260 & 5\\
+ & CC-CUR & 1.129 & 1.006--2.851 & 0.173260 & 5\\
 \midrule
 Bayer01 & SVDSketch & 23.206 & 21.584--23.926 & $7.7652\!\times\!10^{-4}$ & 5\\
  & s-LUPP & 4.842 & 4.313--5.601 & $7.5949\!\times\!10^{-4}$ & 5\\
  & IterativeCUR & 4.314 & 4.137--4.869 & $7.6041\!\times\!10^{-4}$ & 5\\
- & Component CUR & 1.020 & 0.902--1.615 & $7.5389\!\times\!10^{-4}$ & 5\\
+ & CC-CUR & 1.020 & 0.902--1.615 & $7.5389\!\times\!10^{-4}$ & 5\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 On c-67, the construction returns 1500 pairs and attains the requested tolerance in every call. Its median time of 2.630 seconds gives a speedup of 3.98 relative to IterativeCUR, with an attained error 0.26\% below the IterativeCUR median. On Bayer01, it returns 500 pairs with median construction time 1.020 seconds and error $7.5389\times10^{-4}$, compared with IterativeCUR medians of 4.314 seconds and $7.6041\times10^{-4}$.
 
-On G7Jac200, Component CUR has median construction time 1.129 seconds versus 3.949 seconds for IterativeCUR, while its error is 0.22\% above the IterativeCUR median. IterativeCUR errors range from 0.171580 to 0.175205 across its five calls; the deterministic component result is 0.173260. SVDSketch attains the smallest error, 0.153524, at a median time of 23.357 seconds. Thus the observed construction-time reduction preserves similar CUR accuracy, while SVD gives a more accurate rank-500 approximation on this matrix. All four methods reach the fixed-rank cap before attaining the specified thresholds on both G7Jac200 and Bayer01.
+On G7Jac200, CC-CUR has median construction time 1.129 seconds versus 3.949 seconds for IterativeCUR, while its error is 0.22\% above the IterativeCUR median. IterativeCUR errors range from 0.171580 to 0.175205 across its five calls; the deterministic component result is 0.173260. SVDSketch attains the smallest error, 0.153524, at a median time of 23.357 seconds. Thus the observed construction-time reduction preserves similar CUR accuracy, while SVD gives a more accurate rank-500 approximation on this matrix. All four methods reach the fixed-rank cap before attaining the specified thresholds on both G7Jac200 and Bayer01.
 
-Construction times vary across repeated calls. Component CUR ranges from 2.450 to 3.776 seconds on c-67, 1.006 to 2.851 seconds on G7Jac200, and 0.902 to 1.615 seconds on Bayer01. The first call is the slowest of the five on each matrix and is included in every reported median and range.
+Construction times vary across repeated calls. CC-CUR ranges from 2.450 to 3.776 seconds on c-67, 1.006 to 2.851 seconds on G7Jac200, and 0.902 to 1.615 seconds on Bayer01. The first call is the slowest of the five on each matrix and is included in every reported median and range.
 
 \subsection{Component structure and the stopping test}
 \begin{table}[htbp]
@@ -232,6 +265,7 @@ Bayer01 & 500 & 500 & 1 & 0.000753891\\
 \end{tabular}
 \end{table}
 
+\Needspace{7\baselineskip}
 The selected intersections have many independent components (Table~\ref{tab:structure}). Bayer01 produces a diagonal intersection; c-67 and G7Jac200 contain coupled blocks. Across all five calls on each matrix, the largest component stays below the capacity 250, and no candidate is rejected by the capacity check. The capacity constraint is inactive on these examples, so their timings describe the case where the selected components naturally remain small.
 
 \begin{figure}[htbp]
@@ -248,12 +282,12 @@ CUR and interpolative decompositions retain original coordinates and support spa
 
 Ekenta and Gu \cite{ekentaGuSparseCUR} initialize selected rows and columns through sparse LU, improve their selection using spectrum-revealing pivoting, and construct the final approximation through orthogonal projections and a small SVD. Their selection combines sparsity control with exchanges that increase the volume of the selected intersection. Our method appends row--column pairs subject to a bound on the connected-component sizes of their intersection. The resulting block structure permits separate local factorizations and evaluation of a componentwise residual bound for $CW^{-1}R$.
 
-IterativeCUR constructs a Gaussian sketch once and repeatedly updates the sketch of the approximation residual \cite{iterativecur}. New columns are selected from this residual sketch, and corresponding residual columns guide row selection. Its recycled sketch supports rank adaptation and probabilistic error control with few applications of the original matrix. Our construction instead examines original nonzero entries and constrains the connected components of their selected intersection. Its stopping rule follows from the component decomposition of the Schur residual.
+IterativeCUR constructs a Gaussian sketch once and repeatedly updates the sketch of the approximation residual \cite{iterativecur}. New columns are selected from this residual sketch, and corresponding residual columns guide row selection. Its recycled sketch supports rank adaptation and probabilistic error control with few applications of the original matrix. Section~3.4 describes both the savings from sparse selected factors and the remaining sketch storage, and discusses alternative sketching strategies. Our construction instead examines original nonzero entries and constrains the connected components of their selected intersection. Its stopping rule follows from the component decomposition of the Schur residual.
 
 The contribution studied here is the combination of component-constrained pair selection, incremental local QR updates, and the component error bound. The block inverse identity, QR updates, and triangle inequality are standard tools. Their combination supplies an executable construction whose local factor sizes and stopping condition can be analyzed together. The three benchmark examples test this construction against the original IterativeCUR baselines.
 
 \section{Conclusion}
-Selecting original rows and columns with small connected intersection components yields a locally factored CUR representation. The Schur-complement identity connects that representation to an error bound computable from local exterior panels. On three published sparse benchmarks, the current implementation constructs approximations with similar CUR errors and median construction speedups of 3.50--4.23 relative to IterativeCUR. These repeated-call results identify small selected components as a useful structure for direct sparse-entry selection and motivate broader study of its accuracy and rank efficiency.
+CC-CUR constructs an original-row/column approximation directly from sparse entries, using connected components to organize local factorizations and a sufficient residual bound. It avoids the full-matrix random projection and residual sketch used for selection in the Gaussian IterativeCUR implementation. On three published sparse benchmarks, the complete construction attains similar CUR errors at matched approximation ranks with median speedups of 3.50--4.23 over IterativeCUR. The requested adaptive tolerance is attained on c-67. These results establish direct entry selection with local couplings as a practical alternative on the tested inputs; its applicability depends on finding informative nonsingular intersections with small components.
 
 \paragraph{Software and AI assistance.}
 The project retains the implementation, author-code source hashes, matrix checksums, experiment settings, and MATLAB outputs. Baselines and their error evaluators use the cited IterativeCUR software. OpenAI Codex assisted with literature review, implementation, mathematical derivations, validation, and document preparation.

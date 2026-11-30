@@ -7,6 +7,7 @@ certificate checks and one independently evaluated final approximation error.
 from __future__ import annotations
 
 import csv
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -253,11 +254,21 @@ def draw_progress(counts, bounds, actual, target) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--construction-times-only", action="store_true")
+    args = parser.parse_args()
+    if args.construction_times_only:
+        OUT.mkdir(parents=True, exist_ok=True)
+        with plt.rc_context(STYLE):
+            draw_construction_times()
+        return
     counts, bounds, actual, target, cert, result, summary = read_c67()
     OUT.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(STYLE):
         core = draw_core()
         progress = draw_progress(counts, bounds, actual, target)
+        if FORMAL_SUMMARY.exists():
+            draw_construction_times()
     provenance = {
         "sources": {str(p.relative_to(ROOT)): sha256(p) for p in (summary, cert, result)},
         "experiment": "formal repetition 1" if summary == FORMAL_SUMMARY else "pilot call",
@@ -268,6 +279,88 @@ def main() -> None:
         "review_status": "Generated figures require visual inspection in the final slides/report.",
     }
     (OUT / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
+
+
+def draw_construction_times() -> None:
+    """Formal complete-construction medians and full observed call ranges."""
+    summary = json.loads(FORMAL_SUMMARY.read_text())
+    matrix_names = (("c-67", "c-67"), ("g7jac200", "G7Jac200"),
+                    ("bayer01", "Bayer01"))
+    method_names = ("SVDSketch", "s-LUPP", "IterativeCUR", "Component CUR")
+    display_names = ("SVDSketch", "s-LUPP", "IterativeCUR", "CC-CUR")
+    records = []
+    sources = {str(FORMAL_SUMMARY.relative_to(ROOT)): sha256(FORMAL_SUMMARY)}
+    for matrix, _ in matrix_names:
+        for method in method_names:
+            record = summary["matrices"][matrix]["methods"][method]
+            path = ROOT / record["csv"]["path"]
+            digest = sha256(path)
+            if digest != record["csv"]["sha256"]:
+                raise ValueError(f"Formal source hash mismatch: {path}")
+            sources[str(path.relative_to(ROOT))] = digest
+            with path.open(newline="") as stream:
+                times = np.array([float(row["time"]) for row in csv.DictReader(stream)])
+            if len(times) != record["calls"] or not np.all(np.isfinite(times) & (times > 0)):
+                raise ValueError(f"Invalid call count or nonpositive time: {path}")
+            stats = record["statistics"]["time"]
+            actual = (float(times.min()), float(np.median(times)), float(times.max()))
+            if not np.allclose(actual, [stats[k] for k in ("min", "median", "max")],
+                               rtol=1e-13, atol=0):
+                raise ValueError(f"Formal summary disagrees with CSV: {path}")
+            records.append(dict(matrix=matrix, method=method, calls=len(times),
+                                minimum=actual[0], median=actual[1], maximum=actual[2]))
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4.8), sharex=True, sharey=True)
+    fig.subplots_adjust(left=.225, right=.975, bottom=.21, top=.77, wspace=.24)
+    smallest = min(r["minimum"] for r in records)
+    largest = max(r["maximum"] for r in records)
+    for panel, (ax, (matrix, title)) in enumerate(zip(axes, matrix_names)):
+        ax.set_xscale("log")
+        ax.set_xlim(smallest / 1.5, largest * 1.65)
+        ax.set_ylim(3.55, -.75)
+        ax.set_yticks(range(4), display_names)
+        ax.set_xticks([1, 10, 100], ["1", "10", "100"])
+        ax.minorticks_off()
+        ax.tick_params(axis="x", labelsize=20, length=4, pad=7)
+        ax.tick_params(axis="y", labelsize=24, length=0, pad=14)
+        ax.spines["left"].set_visible(False)
+        ax.grid(axis="x", color=GRID, linewidth=.8)
+        ax.set_axisbelow(True)
+        ax.text(.5, 1.25, title, transform=ax.transAxes,
+                ha="center", va="center", fontsize=24)
+        sizes = [summary["matrices"][matrix]["methods"][method]
+                 ["statistics"]["n_cols"] for method in method_names]
+        rank = int(sizes[0]["median"])
+        if any(stats[key] != rank for stats in sizes for key in ("min", "median", "max")):
+            raise ValueError(f"Output ranks differ within {matrix}")
+        ax.text(.5, 1.10, f"Rank {rank}", transform=ax.transAxes,
+                ha="center", va="center", fontsize=20, color=GRAY)
+        for index, record in enumerate(records[panel*4:panel*4+4]):
+            low, middle, high = (record[k] for k in ("minimum", "median", "maximum"))
+            color = TEAL if record["method"] == "Component CUR" else GRAY
+            marker = "D" if record["method"] == "Component CUR" else "o"
+            ax.errorbar(middle, index, xerr=[[middle-low], [high-middle]],
+                        fmt=marker, color=color, markersize=10, elinewidth=2.8,
+                        capsize=6, capthick=1.8, zorder=3)
+            ax.annotate(f"{middle:.2f}", (middle, index), xytext=(0, 12),
+                        textcoords="offset points", ha="center", va="bottom",
+                        fontsize=22, color=color)
+    fig.text(.60, .045, "Construction time (seconds, log scale)",
+             ha="center", fontsize=22)
+    save(fig, "component-construction-times")
+    with (OUT / "component-construction-times.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(records[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(records)
+    (OUT / "component-construction-times-provenance.json").write_text(json.dumps({
+        "sources": sources, "script_sha256": sha256(Path(__file__)),
+        "metric": "Complete construction seconds; final error evaluation excluded",
+        "interval": "Observed minimum–maximum, not confidence intervals",
+        "calls": {matrix: {r["method"]: r["calls"] for r in records if r["matrix"] == matrix}
+                  for matrix, _ in matrix_names},
+        "scale": "Shared base-10 logarithmic axes; every call included in summaries",
+        "display_name": {"Component CUR": "CC-CUR"},
+    }, indent=2) + "\n")
 
 
 if __name__ == "__main__":

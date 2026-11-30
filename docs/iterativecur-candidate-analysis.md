@@ -1409,3 +1409,42 @@ rectangular merges, shared exterior neighbors, singular exterior Gram matrices,
 large diagonal/exterior scale separation, and inherited failure cases. Source
 preparation is not evidence that these checks have passed; execution is left to
 the parent agent after active timing runs finish.
+
+
+## Independent problem audit after presentation feedback
+
+The user requires the argument to start with the task shared by existing methods and CC-CUR, then establish a real shortcoming of existing methods before introducing our response. Inferring a research problem from our selection rule, component constraint, or implementation is prohibited. Slide counts are flexible; the talk remains seven minutes. The current presentation structure is rejected and its replacement is not yet approved.
+
+### Evidence read before choosing a problem statement
+
+Source: `literature/iterativecur-2509.21963v2.txt`, original paper, introduction and Sections 3.4 and 5.5.
+
+| Independently stated issue | Paper location | What IterativeCUR already supplies | What our current results establish |
+| --- | --- | --- | --- |
+| Constructing accurate low-rank approximations efficiently is important for scalable scientific computations. Original rows and columns preserve input coordinates and sparse factors. | Introduction, pages 1–2 | An efficient CUR construction with sparse original factors. | Complete construction times and errors on three published sparse inputs. |
+| CUR rank is often unknown before construction; a rank estimate based on SVD does not ensure the requested CUR error. | Introduction, page 2 | Rank adaptation and probabilistic stopping control. | CC-CUR reaches the c-67 target with a sufficient bound; this is not a previously missing IterativeCUR capability. |
+| Approximation construction still incurs residual, intersection-factor, and initial-sketch costs. | Section 3.4, pages 11–12 | Sketch reuse, sparse-factor savings, and discussion of QR updates. | Lower total construction time at similar CUR errors. Existing measurements do not isolate which mechanism causes the total difference. |
+| Large-rank SVD and sketched-LU representations can exhaust memory on a very large sparse input. | Section 5.5, page 23 | IterativeCUR already addresses the reported large-scale case through its small sketch and sparse factors. | No CC-CUR reproduction of that large-scale memory result. Do not claim this as an additional problem solved by CC-CUR. |
+| CUR can have worse approximation error than SVD at the same rank. | Introduction, page 2 | Acknowledges the intrinsic original-subset restriction. | G7 SVDSketch is more accurate than CC-CUR. Do not claim CC-CUR resolves this limitation. |
+
+Construction cost can be a legitimate drawback without an invented hard runtime limit. The remaining decision is how specifically the inspected prior-work evidence supports an independently motivated computational shortcoming and how our measured result addresses it. Do not replace that decision with a claim that a known algorithmic operation is itself a defect.
+
+The diagonal-selection example belongs to CC-CUR's design explanation. It is not a failure of the published baselines. The bounded-component output class likewise does not establish an external application requirement.
+
+### Dense sketch dimensions in the unchanged benchmark configuration
+
+The original paper independently identifies initial-sketch cost and O(bn)/O(bm) intermediate storage in Section 3.4. The executed Gaussian implementation sets the sketch height to ceil(1.1 * block_size). With the published block_size=250, this is 275. Using the existing formal configuration (no new experiment):
+
+| Matrix | Input nonzeros | SA dimensions | SA scalar entries | Single float64 array, MiB |
+| --- | ---: | --- | ---: | ---: |
+| c-67 | 530229 | 275 x 57975 | 15943125 | 121.6364 |
+| G7Jac200 | 717620 | 275 x 59310 | 16310250 | 124.4373 |
+| Bayer01 | 275094 | 275 x 57735 | 15877125 | 121.1329 |
+
+These are derived dimensions and single-array storage, not measured process peak memory. The comparison of sketch entries with input nonzeros is not a ratio of total memory. The paper already uses a small recycled sketch and sparse C/R factors; these facts must accompany any explanation of remaining construction overhead. The current CC-CUR source does not form this global random projection, but its local exterior panels, QR factors, indexing, and sorting still have costs. Total timing comparisons alone do not attribute the speedup to a single removed operation.
+
+### Result of independent source and presentation review
+
+The independent paper-only reviewer and the implementation reviewer agree that the documented dense Gaussian sketch is a real construction-cost drawback even without an invented runtime limit. This finding supersedes the earlier overly strict requirement that a prior method must fail a hard task constraint before its construction expense can be discussed. The scientific claim concerns the tested Gaussian-sketch implementation; it does not apply to every CUR algorithm or every intermediate array.
+
+The presentation now starts with the shared low-rank approximation task, explains existing CUR/IterativeCUR, then illustrates the documented intermediate-array cost. CC-CUR is introduced only after that gap. The diagonal restriction is confined to the mechanism comparison. The nine-page presentation and nine-page report retain complete construction-time and error comparisons, the stopping-bound analysis, and the three published matrices. New diagrams and enlarged timing plots are presentation revisions; numerical experiments and their baselines were unchanged. Actual presenter timing and user acceptance remain unverified.

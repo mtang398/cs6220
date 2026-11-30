@@ -1,6 +1,6 @@
 {
   "objective": "Develop a theoretically supported CUR method with lower construction time at comparable accuracy on the three agreed original-paper benchmarks: c-67, G7Jac200 and Bayer01. Preserve faithful baselines and prepare a coherent seven-minute presentation and aligned report.",
-  "phase": "formal_results_and_rendered_document_review",
+  "phase": "problem_first_presentation_and_report_review",
   "paper": {
     "arxiv": "2509.21963",
     "version": "v2",
@@ -43,7 +43,7 @@
       "bayer01-500-component-five"
     ],
     "aggregation": "scripts/analyze_component_formal.py",
-    "writing": "Formal results integrated; seven-slide and eight-page PDFs generated and inspected; independent flow, scientific and figure reviews addressed.",
+    "writing": "Rebuilt nine-slide presentation and aligned report from an independent paper audit: shared low-rank approximation task, existing CUR/IterativeCUR, dense Gaussian intermediates despite sparse input, CC-CUR, residual bound, and measured accuracy/time. Visual hierarchy redesigned. No completion or acceptance claim.",
     "completed_formal": [
       "g7jac200-500-baselines-five",
       "g7jac200-500-component-five",
@@ -79,7 +79,7 @@
     "fixed_page_quota": false
   },
   "full_paper_read": {
-    "coverage": "All 27 pages, Sections 1–6 and references; text read sequentially by root.",
+    "coverage": "All 27 pages, Sections 1\u20136 and references; text read sequentially by root.",
     "version": "2509.21963v2",
     "course_requirements_read": true
   },
@@ -346,7 +346,7 @@
         "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction211.1113202s, median relative Frobenius error0.0004661853237106355. 20.1826 times original construction time, 0.10382% lower median error; no rank savings or practical advantage established.",
         "novelty": "Unestablished; compare existing residual-minimizing CUR local search.",
         "implementation": "research/iterativecur/iterative_cur_with_joint_replacement.m",
-        "theory_review": "Sections9.9–9.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
+        "theory_review": "Sections9.9\u20139.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
       },
       "established_new_method": false
     },
@@ -370,5 +370,30 @@
     "summary": "results/iterativecur/formal-comparison/component-formal-summary.json",
     "archive_manifests": "raw/archive-manifest.json in each included experiment directory",
     "certificate_count": 15
+  },
+  "narrative_review": {
+    "shared_task": "Efficient low-rank approximation with controlled error or a fixed approximation rank.",
+    "prior_method_shortcoming": "The tested Gaussian-sketch construction preserves sparse C/R factors but still stores and updates a dense sketch spanning all input columns; independently described in original paper Section 3.4.",
+    "source_audit": "docs/iterativecur-candidate-analysis.md, Independent problem audit after presentation feedback",
+    "method_response": "CC-CUR obtains selection information directly from sparse entries and uses component factors plus an error bound, without the global Gaussian selection sketch.",
+    "evidence": "Three original-paper benchmarks: lower complete construction time with similar CUR errors. Derived sketch dimensions demonstrate intermediate size; they are not process peak-memory measurements or a timing attribution.",
+    "rejected_framings": [
+      "Inferring the problem from our selection or component design.",
+      "Our diagonal restriction as a limitation of prior methods.",
+      "Prior methods cannot adapt rank, exploit sparse C/R, or update QR.",
+      "Dense sketch proven to be sole or dominant cause of measured speedups."
+    ],
+    "presentation_budget_seconds": [
+      15,
+      40,
+      45,
+      45,
+      60,
+      65,
+      35,
+      45,
+      50
+    ],
+    "review_status": "Independent paper-only audit and scientific mapping reviewed; actual visual pages reviewed and revised. Seven-minute duration remains an estimate, not a timed presenter rehearsal. User acceptance unverified."
   }
 }
