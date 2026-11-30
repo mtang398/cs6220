@@ -1,0 +1,3 @@
+\input{../results/course-project/scaling/scaling-values.tex}
+\newcommand{\ScalingSummary}{With 512 selected columns, direct Cholesky has the lowest mean runtime at $n=1024$. Schur-CG is faster than Cholesky at $n=2048$, and both partial methods are faster than Cholesky from $n=4096$ onward for both bandwidths. Increasing the number of selected columns improves convergence but can increase total runtime because of setup cost.}
+\newcommand{\ScalingConclusion}{The size sweep shows when partial elimination and low-rank preconditioning reduce total runtime relative to Cholesky. The number of selected columns affects both setup and iteration, so the configuration with the fewest iterations can take longer overall.}

@@ -1,0 +1,137 @@
+version: 0.4.0
+project:
+  title: 'Exploiting Low-Rank Structure in Kernel Linear Solves'
+  short_name: cs6220-partial-elimination
+  root: .
+  success_condition: Complete a reproducible course investigation with validated FP64
+    implementations, matched comparisons, spectral interpretation, application accuracy
+    checks, a final report and a brief presentation. Findings may be mixed or negative;
+    The comparison explains measured changes in convergence and total runtime.
+target_venue:
+  name: Cornell CS 6220 course project
+  year: '2026'
+  mode: course_project
+stage:
+  current: narrative_revision
+  gate: 'OPEN: narrative and audience comprehension under substantive review; prior completion judgment withdrawn'
+  updated_at: '2026-11-30'
+artifacts:
+  proposal: proposal/proposal.tex
+  proposal_pdf: proposal/proposal.pdf
+  bibliography: proposal/references.bib
+  instructor_feedback: docs/instructor-feedback.txt
+  research_plan: docs/research-plan.txt
+  literature_notes: docs/iterativecur-notes.txt
+  experiment_protocol: docs/experiment-protocol.txt
+  implementation: src/nystrom_project/
+  tests: tests/
+  experiments: results/
+  implementation_checks: docs/implementation-checks.txt
+  results_report: docs/initial-results.tex
+  results_pdf: docs/initial-results.pdf
+  paired_analysis: results/initial-analysis.json
+  run_verification: results/verification.json
+  branch_verification: docs/branch-verification.txt
+  method_revision: docs/method-revision.json
+  coupling_diagnostic_note: docs/hierarchical-preconditioner-hypothesis.tex
+  course_protocol: configs/course-project.json
+  course_report: docs/course-project-report.tex
+  course_presentation: docs/course-project-slides.tex
+  course_state: docs/course-project-state.json
+  prior_state: docs/prior-adaptive-project-state.yaml
+  course_report_pdf: docs/course-project-report.pdf
+  course_presentation_pdf: docs/course-project-slides.pdf
+  course_speaker_notes: docs/course-project-speaker-notes.txt
+  course_verification: docs/course-project-verification.txt
+  course_results: results/course-project/summary.json
+  course_presentation_assets: results/course-project/presentation-assets.json
+  course_matrix_diagnostics: results/course-project/matrix-diagnostics.json
+  course_matrix_visual_source: scripts/build_matrix_visuals.py
+  course_accuracy_recovery: results/course-project/presentation-answers.json
+  course_scaling_protocol: configs/course-project-scaling.json
+  course_scaling_results: results/course-project/scaling/summary.json
+  course_story_visual_source: scripts/build_course_story_figures.py
+  course_story_visuals: results/course-project/story-figures.json
+claims:
+- id: initial-time-comparison
+  statement: At k=16, lambda=1e-3, checkpoint 20, four candidates, residual exchanges
+    were slower than fixed PCG in all 20 paired workload-seed cases.
+  evidence: results/initial-analysis.json
+- id: initial-score-diagnostic
+  statement: All 60 inspected checkpoints reduced q; new-preconditioner branches had
+    larger squared energy errors at 5 and 10 iterations.
+  evidence: results/diagnostic-001.json
+- id: course-selected-count-crossover
+  statement: At lambda=1e-5 with farthest-point selection, Nystrom is faster at m=128
+    in all five fixed cases, while Schur is faster at m=640 in all five. Setup-inclusive
+    medians of three selection-seed means; this does not establish universal superiority.
+  evidence: results/course-project/summary.json
+experiments:
+- id: diagnostic-001
+  config: configs/diagnostic.json
+  status: complete
+  output: results/diagnostic-001.json
+- id: pilot-001
+  config: configs/pilot.json
+  status: complete
+  output: results/pilot-001/
+- id: initial-001
+  config: configs/initial.json
+  status: interrupted_at_wall_time_limit
+  output: results/initial-001/
+  completed_runs: 237
+  reason: 900-second batch allowance; one incomplete record preserved
+- id: initial-001-continuation
+  status: complete
+  completed_runs: 3
+  output: results/initial-001-continuation/
+  max_wall_seconds: 120
+- id: initial-comparison
+  status: complete
+  completed_runs: 240
+  config: configs/initial.json
+  output: results/initial-analysis.json
+  sources:
+  - results/initial-001/
+  - results/initial-001-continuation/
+- id: course-project
+  config: configs/course-project.json
+  status: complete
+  completed_runs: 1120
+  output: results/course-project/
+  elapsed_seconds: 346.8
+- id: course-project-scaling
+  config: configs/course-project-scaling.json
+  status: complete
+  completed_runs: 168
+  output: results/course-project/scaling
+  elapsed_seconds: 2986.7839331459254
+reviews:
+- type: implementation and comparison audit
+  status: fixed and tested
+  artifact: docs/implementation-checks.txt
+- type: independent diagnostic check
+  status: complete
+  artifact: docs/branch-verification.txt
+- type: results report alignment and PDF layout
+  status: complete
+  artifact: docs/initial-results.pdf
+- type: internal numerical, scientific alignment and PDF inspection
+  status: complete
+  artifact: docs/course-project-verification.txt
+- type: project substance and presentation alignment
+  status: complete; internal assessment
+  artifact: docs/course-project-verification.txt
+- type: project value, matrix fidelity, narrative and visual review
+  status: complete; internal assessment
+  artifact: docs/course-project-verification.txt
+- type: importance, clarity and problem-resolution review
+  status: complete; internal assessment
+  artifact: docs/course-project-verification.txt
+revision_ledger:
+  status: superseded_by_user_authorized_course_project
+  record: docs/method-revision.json
+  scientific_success_achieved: false
+  course_record: docs/course-project-state.json
+submission_checks:
+  status: not_requested

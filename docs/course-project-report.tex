@@ -1,0 +1,635 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\clubpenalty=10000
+\widowpenalty=10000
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{7pt}
+\newcommand{\nys}{Nystr\"om}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\title{Exploiting Low-Rank Structure in Kernel Linear Solves\\Partial Elimination and \nys{} Preconditioning}
+\author{CS 6220: Data-sparse Matrix Computations\\Course Project}
+\date{Fall 2026}
+\input{../results/course-project/report-macros.tex}
+\input{../results/course-project/scaling/scaling-macros.tex}
+\begin{document}
+\maketitle
+\begin{abstract}
+Dense kernel regression requires solving a regularized linear system.
+We investigate when exact elimination of a selected group of variables
+reduces the total time needed to solve this system at a prescribed accuracy.
+Our implementation factors the selected principal block, applies conjugate
+gradients to the implicit Schur complement, and recovers the eliminated
+variables by back substitution. A residual-matrix identity relates the
+remaining system's conditioning to kernel structure and regularization.
+We compare this Schur-CG solver with Cholesky, plain CG and selected-column
+\nys{}-PCG. In a size sweep from 1024 to 16,384 variables, Schur-CG becomes
+faster than Cholesky from $n=2048$ onward with 512 selected variables.
+\nys{}-PCG is faster at the two largest sizes with this fixed count.
+A separate seven-count sweep at the largest size shows how further
+elimination changes the cost: at the smaller bandwidth, increasing the
+selected count from 512 to 2048 reduces Schur-CG runtime from 16.41 to
+9.71 seconds. The same change increases \nys{}-PCG runtime from 9.08 to
+24.46 seconds, despite fewer iterations, because of its factor-construction
+cost. A five-case study also examines selection rules and regression accuracy.
+\end{abstract}
+
+\section{Accurate kernel solves at lower computational cost}
+Kernel ridge regression predicts a target from similarities to training
+examples. In the Concrete application, the inputs describe a concrete
+mixture and the target is its compressive strength. For training inputs
+$x_1,\ldots,x_n\in\R^d$, the Gaussian kernel matrix has entries
+$K_{ij}=\exp(-\norm{x_i-x_j}_2^2/(2h^2))$, where the bandwidth $h$ sets the
+distance over which samples are similar. Fitting the model requires solving
+\begin{equation}
+ A\alpha=y,\qquad A=K+\lambda I,\qquad \lambda>0, \label{eq:system}
+\end{equation}
+where $y$ contains the training targets and $\lambda$ is the regularization
+parameter. At a new input $x$, the prediction is $k(x,X)\alpha$, with
+$k(x,X)=[k(x,x_1),\ldots,k(x,x_n)]$. We compare numerical methods for
+computing the coefficients of this same fitted model.
+
+As the training set grows, the dense solve becomes expensive. Cholesky
+factorization eliminates variables until the entire matrix has been
+factored, requiring $O(n^3)$ arithmetic and $O(n^2)$ storage.
+Conjugate gradients (CG) avoids the full factorization, but correlated
+kernel columns can make the system ill-conditioned and slow convergence.
+Each dense matrix--vector product costs $O(n^2)$.
+
+Elimination can also stop before the entire matrix is factored.
+Processing a selected group of variables changes the equations for all
+remaining variables: their coupling through the selected group is
+incorporated into a Schur complement. Can a small amount of exact
+elimination reduce the total time needed to reach the target solution
+accuracy? This question connects the choice of variables to the kernel
+interactions they account for.
+
+We study partial elimination followed by CG (Schur-CG). The method
+factors the principal block of $m$ selected samples and applies CG to the
+remaining system. Each iteration uses the original matrix blocks and
+triangular solves with the small factor. Back substitution recovers the
+coefficients of the selected samples. The reduction retains the original
+equations. The Schur complement consists of the diagonal regularization
+plus the kernel interactions remaining after elimination. The norm of
+this remaining kernel matrix relative to the regularization bounds the
+Schur complement condition number, connecting sample selection and
+kernel structure to convergence.
+
+We compare Schur-CG with Cholesky, plain CG and selected-column
+\nys{}-PCG. The latter constructs a global low-rank preconditioner from
+the selected samples and iterates on the original system. In the original
+size-sweep batch, with $m=512$,
+Schur-CG becomes faster than Cholesky from $n=2048$ onward in both tested
+kernel families. At $n=16{,}384$, it reduces complete solve time from
+46.22 to 9.81 seconds for the larger bandwidth, and from 44.82 to
+18.08 seconds for the smaller bandwidth, while attaining the
+original-system residual target.
+\nys{}-PCG is faster at the two largest sizes with this fixed count.
+The column-count and selection studies show how the amount and location
+of elimination affect acceleration. Regression examples verify that the
+iterative solvers preserve the predictions of the same fitted model.
+
+Approximate factorizations also support iterative solution in
+rank-structured solvers. Minden et al. construct a recursive skeletonization
+factorization and use it as a preconditioner for CG\cite{minden2017}.
+Their method compresses interactions and eliminates variables across a
+hierarchy. Our comparison uses a global selected-column preconditioner
+and exact elimination of a single selected principal block, with the
+remaining Schur system solved iteratively.
+
+\section{Kernel structure and partial elimination}
+Kernel approximation describes how well selected samples represent the
+remaining interactions. We first relate approximation error to
+regularization, then use this relationship to interpret the Schur
+complement and the Nystr\"om preconditioner used for comparison.
+
+\subsection{How approximation error affects the solution}
+Let $\widehat K\succeq0$ approximate $K$, and set
+$\widehat A=\widehat K+\lambda I$. Solving
+$\widehat A\widehat\alpha=y$ once gives an approximate coefficient vector.
+Subtracting this equation from the original system yields
+\begin{equation}
+ \widehat\alpha-\alpha=\widehat A^{-1}(K-\widehat K)\alpha,
+ \qquad
+ \frac{\norm{\widehat\alpha-\alpha}_2}{\norm{\alpha}_2}
+ \leq\frac{\norm{K-\widehat K}_2}{\lambda}.
+ \label{eq:approx-solution-error}
+\end{equation}
+Since $\widehat A\succeq\lambda I$, inversion amplifies the approximation
+error by at most $1/\lambda$.
+A small error relative to $\norm{K}_2$ can therefore be large relative
+to the regularization parameter. When $\lambda$ is small, a good relative approximation of
+$K$ can still give poor coefficients. Preconditioned iteration uses the
+approximation to accelerate the original solve; partial elimination
+instead retains the exact equations on the remaining variables.
+
+For example, a Smooth diagnostic with $n=256$, $m=64$ and
+$\lambda=10^{-5}$ has a relative matrix approximation error of $0.022\%$,
+but the approximate solve has a relative coefficient error of $956\%$.
+Section~\ref{sec:accuracy-results} follows this same problem through
+iterative solution.
+
+The iterative methods continue to solve $A\alpha=y$. For an iterate
+$\alpha_k$, the original-system residual is $r_k=y-A\alpha_k$, and
+\begin{equation}
+ \alpha-\alpha_k=A^{-1}r_k,\qquad
+ \frac{\norm{\alpha-\alpha_k}_2}{\norm{\alpha}_2}
+ \leq \kappa_2(A)\frac{\norm{r_k}_2}{\norm{y}_2}.
+ \label{eq:residual-forward-error}
+\end{equation}
+Thus conditioning determines how residual accuracy translates into
+coefficient accuracy. The stopping criterion uses the original relative residual; we check
+coefficient differences against Cholesky separately. Preconditioning
+and exact elimination change the work required to reduce this residual.
+
+\subsection{Bandwidth, spectrum and regularization}
+The bandwidth $h$ sets the distance over which training samples have
+substantial kernel similarity. At distance $h$, the kernel value is
+$e^{-1/2}$. For a fixed nonzero distance, increasing $h$ increases the kernel
+value. Decreasing $h$ reduces off-diagonal entries, so the same inputs
+produce a different kernel matrix. In our experiments, the smaller bandwidth
+also gives slower eigenvalue decay, increasing the number of directions
+above the regularization level.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/story-bandwidth.pdf}
+\caption{The effect of bandwidth on the Gaussian kernel. Left: similarity as a function of distance. Right: kernel matrices on the same 128 samples from the size-sweep inputs, ordered by their first coordinate, with a common color scale. The reference $h_0$ is the median pairwise distance on the first 1024 samples.}
+\label{fig:bandwidth}
+\end{figure}
+
+The regularization in Equation~\eqref{eq:system} uses an unnormalized
+squared loss. With loss divided by $n$, the corresponding parameter is
+$\mu=\lambda/n$. We hold $\mu$ fixed in the size sweep.
+
+The same inputs can produce kernel matrices with very different spectra.
+Figure~\ref{fig:scaling-spectrum} compares the two bandwidths on the same
+1024-point subset of the three-dimensional Gaussian inputs. Let $\theta_j$
+denote the eigenvalues of $K$ in decreasing order. The eigenvalues of
+$A=K+\lambda I$ are $\theta_j+\lambda$. Thus regularization controls the
+smallest eigenvalues, while directions with $\theta_j$ above $\lambda$
+retain substantial variation from the kernel.
+
+The kernel with $h=h_0$ has rapidly decaying eigenvalues. At $h=0.35h_0$,
+the decay is slower and more directions lie above the regularization level.
+Keeping the first $m$ eigenvectors gives a rank-$m$ approximation with
+spectral error $\theta_{m+1}$. The slower decay therefore increases the rank
+needed to reach a given approximation tolerance over the displayed tail.
+Selected-column approximations aim to represent these directions through
+sampled columns, whose choice also affects the residual.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{../results/course-project/scaling/scaling-spectra.pdf}
+\caption{Eigenvalues of $K/n$ on the same 1024 inputs. The dashed line is $\mu=\lambda/n=10^{-3}/2048$, so comparing the plotted eigenvalues with $\mu$ is equivalent to comparing the eigenvalues of $K$ with $\lambda$. The smaller bandwidth has slower eigenvalue decay. The vertical axis is logarithmic.}
+\label{fig:scaling-spectrum}
+\end{figure}
+
+The effective dimension $d_{\mathrm{eff}}(\lambda)=\sum_j\theta_j/(\theta_j+\lambda)$
+summarizes this comparison. It is approximately 88 for $h=h_0$ and 418 for
+$h=0.35h_0$. Each direction contributes between zero and one, according to
+its eigenvalue relative to regularization. These values describe the
+spectrum; the measured column sweeps later determine the useful amount of
+factorization for each implementation.
+
+Condition number alone does not capture this difference. On these same
+1024-point systems, the retained spectra give $\kappa_2(A)\approx1.25\times10^6$
+for $h=h_0$ and $2.92\times10^5$ for $h=0.35h_0$. Yet the recorded plain-CG
+iteration counts are 491 and 1742, respectively, at the same residual target.
+The smaller condition number accompanies slower convergence in this comparison.
+The eigenvalue distribution and right-hand side affect CG convergence,
+while spectral decay also controls the quality of low-rank approximation.
+
+\subsection{Partial elimination and Schur-CG}
+Block elimination reduces the number of variables before iteration.
+Iterative methods for Schur complements have a long history,
+including the domain-decomposition method of Mansfield\cite{mansfield1990}.
+Here the selected block belongs to the dense regularized kernel matrix.
+Let $I$ be the ordered selected set and $R$ its complement. After permutation,
+write $A=\left[\begin{smallmatrix}C&B\\ B^T&D\end{smallmatrix}\right]$,
+where $C=K_{II}+\lambda I$, $B=K_{IR}$, and $D=K_{RR}+\lambda I$.
+
+Block elimination gives
+\begin{align}
+ S&=D-B^TC^{-1}B, & g&=y_R-B^TC^{-1}y_I,\\
+ S\alpha_R&=g, & \alpha_I&=C^{-1}(y_I-B\alpha_R). \label{eq:schur}
+\end{align}
+We factor $C=LL^T$ and implement $C^{-1}$ using triangular solves. CG requires
+only the action $v\mapsto Dv-B^T C^{-1}(Bv)$; the dense Schur matrix is not
+formed during a timed solve. The implementation caches $K$, $B$, and the remaining principal block,
+using $O(n^2)$ storage. Its smaller factorization reduces arithmetic work
+while the dense blocks support implicit Schur products.
+
+Positive definiteness follows from the energy characterization
+\begin{equation}
+ z^TSz=\min_u\begin{bmatrix}u\\z\end{bmatrix}^{T}
+ A\begin{bmatrix}u\\z\end{bmatrix},
+ \qquad u_*=-C^{-1}Bz. \label{eq:energy}
+\end{equation}
+Since $A\succ0$, this minimum is positive for $z\ne0$. Figure~\ref{fig:matrix-elimination}
+shows the block operation on a numerical example. Also
+$(A^{-1})_{RR}=S^{-1}$. Eigenvalue bounds for a principal submatrix of an SPD
+matrix imply $\kappa_2(S)\leq\kappa_2(A)$. The residual formula below relates conditioning to the kernel interactions
+left after elimination.
+
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/matrix-elimination.pdf}
+\caption{Partial elimination on the Smooth diagnostic ($n=256$, $m=64$, $\lambda=10^{-5}$). Eliminating the selected variables zeros the lower-left block and leaves a $192\times192$ Schur complement. The first two panels share a linear scale; the last uses a signed-log scale to resolve the smaller entries of $S$.}
+\label{fig:matrix-elimination}
+\end{figure}
+
+The connection with kernel approximation is explicit:
+\begin{equation}
+ S=\lambda I+E_\lambda,\quad
+ E_\lambda=K_{RR}-K_{RI}(K_{II}+\lambda I)^{-1}K_{IR}\succeq0. \label{eq:residual}
+\end{equation}
+The semidefinite statement follows by taking the Schur complement of
+$K+\operatorname{diag}(\lambda I_I,0_R)\succeq0$ in its positive-definite
+$I$ block. Consequently,
+$\kappa_2(S)\leq1+\norm{E_\lambda}_2/\lambda$.
+Selecting points that explain the remaining kernel interactions can improve
+this bound.
+
+Elimination preserves the original equations. For an approximate solution
+$z$ of the remaining system, reconstruct the selected variables to obtain
+\begin{equation}
+ \widetilde\alpha(z)=
+ \begin{bmatrix}C^{-1}(y_I-Bz)\\z\end{bmatrix},\qquad
+ y-A\widetilde\alpha(z)=\begin{bmatrix}0\\g-Sz\end{bmatrix}.
+ \label{eq:schur-original-residual}
+\end{equation}
+The identity holds in exact arithmetic, with the selected variables
+ordered first. Solving $Sz=g$ therefore recovers the solution of
+$A\alpha=y$. At an intermediate iterate, the original relative residual is
+$\norm{g-Sz}_2/\norm{y}_2$. In floating point we explicitly reconstruct
+$\widetilde\alpha$ and recompute $y-A\widetilde\alpha$ for the stopping check.
+
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/matrix-residual.pdf}
+\caption{The actual Schur correction on the Smooth diagnostic ($n=256$, $m=64$, $\lambda=10^{-5}$). The $192\times192$ blocks $D$ and $B^TC^{-1}B$ share a linear color scale. Subtracting them leaves $S=\lambda I+E_\lambda$, shown on its own signed-log scale to resolve the smaller entries.}
+\label{fig:residual-matrices}
+\end{figure}
+
+\subsection{Selected-column \nys{}-PCG baseline}
+A low-rank approximation can serve as a preconditioner for the original
+system. Frangella, Tropp and Udell analyze randomized \nys{}
+preconditioning using a Gaussian sketch and spectral
+rescaling\cite{frangella2023}. Here we use selected columns and the
+additive preconditioner below.
+
+Let $I$ index $m$ selected columns, and let $\dagger$ denote the
+Moore--Penrose pseudoinverse. Define
+\begin{equation}
+ \widehat K=K_{:,I}K_{II}^{\dagger}K_{I,:},\qquad
+ M=\widehat K+\lambda I. \label{eq:nys}
+\end{equation}
+An eigendecomposition of $K_{II}$ and an economy SVD produce
+$\widehat K=U\Theta U^T$. The preconditioner action is
+\begin{equation}
+ M^{-1}v=U(\Theta+\lambda I)^{-1}U^Tv+
+ \lambda^{-1}(I-UU^T)v.
+\end{equation}
+We reproject the complement once to reduce numerical leakage when
+$\lambda^{-1}$ is large. Eigenvalues of the core below a scale-dependent
+FP64 threshold are discarded; selected count and effective rank are recorded
+separately. 
+
+Since $M\succ0$, the symmetric preconditioned system is
+\begin{equation}
+ H u=M^{-1/2}y,\qquad
+ H=M^{-1/2}AM^{-1/2},\qquad \alpha=M^{-1/2}u.
+ \label{eq:pcg-equivalent}
+\end{equation}
+This invertible change of variables preserves the solution of $A\alpha=y$.
+The PCG implementation applies $M^{-1}$ to residuals and uses products
+with $A$; it does not form $H$ or $M^{-1/2}$. The approximation determines
+the preconditioner, while the residual $y-A\alpha_k$ checks the original
+equations.
+
+In exact arithmetic, $E=K-\widehat K\succeq0$ and
+$H=I+M^{-1/2}EM^{-1/2}$. Its eigenvalues lie in
+$[1,1+\norm{E}_2/\lambda]$, so
+$\kappa_2(H)\leq1+\norm{E}_2/\lambda$.
+The unshifted residual $E$ differs from the regularized residual
+$E_\lambda$ in the Schur complement.
+A smaller approximation error relative to $\lambda$ tightens this
+condition-number bound and the corresponding CG convergence bound.
+Equivalently, $\norm{K/n-\widehat K/n}_2\leq\mu$ places the
+preconditioned eigenvalues in $[1,2]$. This gives the regularization
+threshold in Figure~\ref{fig:scaling-spectrum} a solver interpretation:
+the number of eigenvalues of $K/n$ above $\mu$ is a lower bound on the
+rank needed to reach that approximation tolerance.
+
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/matrix-nystrom.pdf}
+\caption{Selected-column \nys{} approximation on the Smooth diagnostic ($n=256$, $m=64$). The selected indices appear first. The selected columns $K_{:,I}$ and their principal block $K_{II}$ construct $\widehat K=K_{:,I}K_{II}^{\dagger}K_{I,:}$. All panels share a color scale.}
+\label{fig:matrix-nystrom}
+\end{figure}
+The two methods preserve the original solution while changing the system
+on which CG operates. Their conditioning bounds depend on the remaining
+kernel approximation error relative to $\lambda$. This links bandwidth
+and selected-column count to convergence: the kernel spectrum affects how
+well the selected columns represent the matrix, which affects the remaining
+iteration. Eigenvalue clustering and the right-hand side also influence
+CG convergence. Complete runtime includes factor construction, the cost
+per iteration, and the number of iterations.
+
+
+\subsection{A rank-one example separates the two residuals}
+Take $K=\mathbf1_n\mathbf1_n^T$, $\lambda>0$, and select $m\geq1$
+variables with $q=n-m\geq2$. The column Nystr\"om approximation is already
+exact: $\widehat K=K$, so $M=A$. Partial elimination instead gives
+\begin{equation}
+ S=\lambda I_q+\frac{\lambda}{m+\lambda}\mathbf1_q\mathbf1_q^T,
+ \qquad \kappa_2(S)=\frac{n+\lambda}{m+\lambda}.
+\end{equation}
+Indeed, $C\mathbf1_m=(m+\lambda)\mathbf1_m$, so
+$B^TC^{-1}B=m\mathbf1_q\mathbf1_q^T/(m+\lambda)$.
+The remaining eigenvalues are $\lambda$ and
+$\lambda(n+\lambda)/(m+\lambda)$. Thus even an exactly captured low-rank
+kernel can leave a Schur complement whose eigenvalues depend on regularization.
+This distinction concerns the spectrum: this rank-one example has only two
+distinct Schur eigenvalues, so exact-arithmetic CG needs at most two steps.
+
+
+\subsection{Selection and cost}
+Uniform sampling selects distinct indices without replacement. Farthest-point
+selection starts from a seeded random point and greedily minimizes maximum
+Gaussian similarity to selected points. Since Gaussian similarity decreases
+with distance, this is a geometric coverage rule. Randomly pivoted Cholesky
+samples each next pivot in proportion to the diagonal of the current
+unshifted kernel residual and updates that diagonal after the new column\cite{chen2025}.
+All three selection rules use the input geometry or kernel matrix.
+
+The selected indices are identical for the paired Schur and \nys{} runs.
+Both are charged for independently computing them. Uniform selection has
+small overhead; farthest-point selection costs $O(nm)$ after caching $K$;
+the straightforward RPCholesky implementation costs $O(nm^2)$.
+After kernel construction and selection, Schur setup factors an
+$m\times m$ core in $O(m^3)$ work and copies the dense blocks. Writing
+$q=n-m$, an implicit Schur action costs $O(q^2+mq+m^2)$: it multiplies by
+the remaining blocks and solves with the core factor. Explicitly forming
+the Schur complement would add $O(qm^2+q^2m)$ work; our implementation
+applies it implicitly. \nys{} factor construction costs
+$O(nm^2+m^3)$ with the eigendecomposition and SVD used here, and each PCG
+step costs $O(n^2+nm)$. Both implementations also construct and store the
+dense kernel. Thus increasing $m$ changes the factorization work and the
+cost and number of subsequent iterations.
+
+\section{Experimental design}
+\subsection{Controlled size and difficulty study}
+The size-sweep protocol \texttt{configs/course-project-scaling.json} uses
+nested prefixes of one set of 16,384 independent standard Gaussian points
+in three dimensions. The sample counts are
+$1024$, $2048$, $4096$, $8192$ and $16384$.
+The target is $y=\sin(x_1)+0.5\cos(2x_2)+0.1x_3+0.1\epsilon$,
+where $\epsilon$ is independent standard Gaussian noise. The input and noise
+seed is 6220. This controlled study measures linear-solver behavior.
+The reference bandwidth $h_0$ is the median pairwise distance on the first
+1024 points. We use $h=h_0$ and $h=0.35h_0$. Both bandwidths
+remain fixed across sizes. Spectra on the common 1024-point subset
+characterize their different approximation difficulty.
+
+We keep the normalized regularization $\mu=10^{-3}/2048$ fixed and solve
+$(K+n\mu I)\alpha=y$. Thus $\lambda=n\mu$ in the earlier notation.
+Equivalently, $(K/n+\mu I)\beta=y$ with $\beta=n\alpha$.
+This holds the statistical regularization convention fixed as $n$ grows.
+A separate sensitivity comparison at $n=8192$, $m\in\{512,1024\}$ uses
+$\mu=10^{-5}/2048$, one hundred times weaker regularization.
+
+The selected-count grid is the deduplicated set $\{128,512,n/8\}$.
+Fixed counts test whether a bounded setup can remain useful as the matrix
+grows. The fractional count increases the number of selected columns
+in proportion to the number of training samples. Both methods use the same farthest-point selection with seed zero.
+Each configuration is run twice, with reversed method/count order on the
+second pass. Arithmetic means and raw ranges describe timing variation on
+these fixed inputs. The fastest-count summaries choose the best mean from
+the measured grid; fixed-$m$ curves show scaling without that selection.
+
+All four solvers target a relative residual of $10^{-8}$ in the
+original system. Each solve independently builds its dense kernel, selects,
+factors, iterates, and verifies the original system. A separate blocked
+kernel calculation checks the final residual outside the timer; final
+coefficients are also compared with the corresponding direct solve.
+Workers run sequentially with one BLAS thread and a 10-GiB address-space
+cap. The scaling study imposes no wall-time or iteration-count cutoff: CG
+runs to its prescribed tolerance, followed by original-residual
+verification and correction. Numerical failures are retained. Process
+startup and the extra independent check are excluded from reported solve
+times. Whole-worker peak RSS is recorded separately from the selection-study
+traced-array memory measure.
+
+
+
+\subsection{Supplementary seven-count study}
+A later batch measures $m\in\{128,256,512,768,1024,1536,2048\}$ at
+$n=16{,}384$ for both bandwidths and both selected-column methods.
+It reuses the original inputs, targets, bandwidths, normalized
+regularization, selection seed, solver code and timing boundaries.
+Each configuration has two sequential, single-threaded runs, with the
+method/count order reversed on the second pass within each bandwidth and
+campaign. The intermediate counts and the remeasured endpoints form two
+adjacent campaigns. Their configurations are stored in the
+\path{configs/} directory as
+\path{course-project-column-supplement.json} and
+\path{course-project-column-endpoints.json}.
+
+The repeated $m=512$ controls showed timing differences from the original
+batch, so all seven counts use fresh measurements. These 56 solves are
+reported separately from the original 168-run scaling study. Cholesky
+was not timed again; comparisons against it use the original batch only.
+The supplementary summary records arithmetic means and raw minimum--maximum
+ranges of two runs, together with input and source hashes. All 56 solves
+reach the residual target; the largest independently checked relative
+residual is $4.93\times10^{-9}$ and the largest coefficient difference
+from the original Cholesky solution is $2.01\times10^{-8}$.
+
+\subsection{Selection and application study}
+The complete protocol is \texttt{configs/course-project.json}. All timed
+methods use FP64, one BLAS thread, independently constructed cached Gaussian
+kernels, and standard NumPy/SciPy operations. We compare Schur-CG and
+\nys{}-PCG at selected counts $128,320,640$, with the three selectors and
+three selection seeds. Each configuration is timed twice, reversing paired
+method order. CG and dense Cholesky are additional references. The study
+contains \TotalRuns{} scheduled solves.
+
+We use five fixed training/test splits: clustered synthetic inputs with
+smooth, random, and mixed-spectral targets ($n=2048$, $d=8$), Concrete
+($n=824$, $d=8$), and Airfoil ($n=1202$, $d=5$). The real datasets come from
+UCI\cite{concrete,airfoil}. Synthetic inputs have four Gaussian clusters;
+the three target types share the input geometry. Mixed targets combine two
+training-kernel eigenvector bands. Their dense construction is offline and
+does not enter any selection rule. An 80/20 split, feature standardization,
+target centering/scaling, and median-distance bandwidth use training data
+only. Test targets are used only for the final application check.
+We fix $\lambda=10^{-3}$ and $10^{-5}$ to examine two numerical regimes.
+Regularization is held at these values throughout the application checks.
+
+The acceptance criterion is $\norm{y-A\alpha}_2/\norm{y}_2\leq10^{-8}$.
+All iterative methods use the same internal absolute target
+$0.5\times10^{-8}\norm{y}_2$, followed by full residual verification and,
+if necessary, at most three additional original-residual correction solves.
+The selection study used a limit of 2000 total CG iterations and a
+10-second per-solve allowance. A solve that reaches the iteration limit without
+attaining the target is recorded as not converged, with its elapsed time,
+iteration count and achieved residual. It is excluded from successful-solve
+speedup comparisons. Total time includes kernel
+construction, selection, factorization, iterations, reconstruction and
+verification. Common preprocessing, dense accuracy references, predictions,
+and spectral diagnostics are outside that timer.
+
+We first average the two timings for each selection seed, then report the
+median across the three seeds. Ranges across seeds describe selection
+variation, not confidence intervals. These seeds do not change the data
+split. At a given selected count, the methods use different amounts of memory:
+Schur keeps dense block copies, while \nys{} keeps low-rank factors. Peak-array audits on the largest
+configurations use a common 256 MiB ceiling; this is not a process-RSS cap.
+
+Offline spectral diagnostics use $256\times256$ principal submatrices of
+Smooth, Concrete, and Airfoil and counts $32,64,128$. We explicitly form $S$
+and compute generalized eigenvalues of $(A,M)$. Those diagnostic sizes and their iteration counts are reported separately
+from the full-size timings.
+
+
+\section{Results and interpretation}
+\subsection{Recovering an accurate solution}\label{sec:accuracy-results}
+A supplementary Smooth diagnostic uses $n=256$, $m=64$, farthest-point
+selection with seed zero, and $\lambda=10^{-5}$. Its Nystr\"om approximation
+has relative spectral-norm matrix error $0.022\%$, but solving once with
+$\widehat K+\lambda I$ gives relative coefficient error $956\%$ against
+direct Cholesky. On the identical problem, Nystr\"om-PCG and Schur-CG reach
+the original residual target in 216 and 290 iterations. Their relative
+coefficient errors are $1.41\times10^{-8}$ and $2.70\times10^{-8}$.
+The coefficient errors measure numerical solution accuracy; held-out
+prediction accuracy is evaluated in the regression study.
+Table~\ref{tab:accuracy} compares residuals and coefficient errors.
+Figure~\ref{fig:accuracy-recovery} shows the original-residual trajectories.
+The approximation guides iteration while the original operator determines
+the final accuracy.
+
+\begin{table}[!htbp]\centering
+\begin{tabular}{lrrr}\toprule
+ & CG iterations & Relative residual & Coefficient error\\\midrule
+Approximate solve & --- & $2.08\times10^{2}$ & $9.56$\\
+\nys{}-PCG & 216 & $4.79\times10^{-9}$ & $1.41\times10^{-8}$\\
+Schur-CG & 290 & $3.15\times10^{-9}$ & $2.70\times10^{-8}$\\\bottomrule
+\end{tabular}
+\caption{Accuracy on the same $n=256$, $m=64$ Smooth diagnostic. Residual is $\norm{y-A\widehat\alpha}_2/\norm{y}_2$; coefficient error is relative to the Cholesky solution. The approximate solve uses $\widehat K+\lambda I$ once. The iterative methods use the original system.}
+\label{tab:accuracy}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.88\linewidth]{../results/course-project/presentation-accuracy-recovery.pdf}
+\caption{Original-residual trajectories on the Smooth accuracy diagnostic. Both iterative solvers reach the prescribed target. Coefficient errors are checked separately against direct Cholesky. Extra trajectory checks are outside the timing experiments.}
+\label{fig:accuracy-recovery}
+\end{figure}
+
+The following size, count, regularization and memory comparisons use the
+original 168-run scaling batch. Section~\ref{sec:seven-count} then reports
+the separate seven-count measurements.
+\input{../results/course-project/scaling/scaling-report.tex}
+
+\subsection{A closer view of the column-count tradeoff}\label{sec:seven-count}
+Figure~\ref{fig:seven-count} adds intermediate counts using the 56 fresh
+solves. For $h=h_0$, \nys{}-PCG has its lowest measured mean at $m=256$:
+3.24 seconds, with a range of 3.18--3.31 seconds. At $m=128$, its mean is
+3.32 seconds and its range is 3.24--3.39 seconds. These ranges overlap.
+For $h=0.35h_0$, its lowest measured mean is 8.36 seconds at $m=768$
+(range 8.04--8.68 seconds), compared with 9.08 seconds at $m=512$
+(range 8.74--9.42 seconds) and 24.46 seconds at $m=2048$
+(range 24.13--24.79 seconds).
+Schur-CG has its lowest measured means at $m=1536$ for $h=h_0$ and
+$m=2048$ for $h=0.35h_0$. These are minima over the measured grid.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/slide-columns.pdf}
+\caption{Supplementary column-count sweep at $n=16{,}384$. All seven counts
+are freshly measured on the original inputs. Points show means and bars
+show the observed ranges of two runs; the time axis is logarithmic.
+Both methods meet the same original-system residual target.}
+\label{fig:seven-count}
+\end{figure}
+
+The additional counts preserve the contrast in construction cost.
+At $h=0.35h_0$, increasing $m$ from 512 to 2048 reduces Schur-CG runtime
+from 16.41 to 9.71 seconds. For \nys{}-PCG, iterations fall from 46 to 4
+and solve time falls from 4.92 to 0.68 seconds, but setup rises from
+4.16 to 23.79 seconds. Total time consequently increases from 9.08 to
+24.46 seconds (Figure~\ref{fig:seven-count-cost}). Fewer iterations reduce
+the remaining solve cost while the larger factor takes longer to construct.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/slide-cost.pdf}
+\caption{Cost components from the supplementary batch at $n=16{,}384$,
+$h=0.35h_0$ and $m=512,2048$. Setup includes kernel construction, selection
+and factorization; solve includes iteration, reconstruction and residual
+verification. Components are means of the same two runs used in
+Figure~\ref{fig:seven-count}.}
+\label{fig:seven-count-cost}
+\end{figure}
+
+\subsection{Selection and regression applications}
+\input{../results/course-project/report-results.tex}
+
+\section{Discussion and conclusion}
+Partial elimination reduces the total time needed for an accurate kernel
+solve in the larger systems tested. In the original size sweep with
+$m=512$, Cholesky is fastest at $n=1024$ and Schur-CG becomes faster
+from $n=2048$ onward. The Nystr\"om-PCG baseline becomes faster than
+Cholesky from $n=4096$ onward and is faster than Schur-CG at the two
+largest sizes with this fixed count.
+All 168 scaling runs attain the original-system residual target; their
+largest relative coefficient difference from Cholesky is $2.01\times10^{-8}$.
+
+The matrix spectrum helps explain the useful amount of factorization.
+The kernel with $h=h_0$ has faster eigenvalue decay, and at $n=16{,}384$
+the supplementary \nys{}-PCG timings at $m=128$ and $256$ have
+overlapping ranges; $m=256$ has the lower mean. For $h=0.35h_0$,
+the slower decay leaves more directions above the regularization level.
+In the original scaling batch, both selected-column methods are slower
+than Cholesky at $m=128$ and
+become faster at $m=512$.
+
+Further factorization has different consequences for the two methods.
+In the supplementary batch at the smaller bandwidth, increasing $m$ from
+512 to 2048 lowers Schur-CG runtime from 16.41 to 9.71 seconds. The same
+change reduces \nys{}-PCG iterations from 46 to 4, but raises its
+factor-construction and other setup time from 4.16 to 23.79 seconds.
+Its total runtime increases from 9.08 to 24.46 seconds. The larger factor improves convergence while taking longer
+to construct than it saves in iteration. Weaker regularization increases
+the work left at a fixed count; at $n=8192$ and $h=0.35h_0$, increasing the
+count from 512 to 1024 restores the advantage over Cholesky for both methods.
+
+These measurements cover one right-hand side per factorization on a
+single CPU with one BLAS thread. The larger-size inputs form two controlled
+kernel families, and the real-data application checks use smaller systems.
+The dense implementations retain $O(n^2)$ storage, reaching a 2-GiB kernel
+at the largest size. Reusing factors across right-hand sides or changing
+the factor construction would change their total cost. The measured sweeps
+identify useful counts for these systems by comparing completed solves.
+
+\paragraph{Reproducibility and AI assistance.}
+Code, protocol, raw records, summaries, figure generation, tests, and build
+instructions accompany this report. OpenAI Codex assisted with implementation, literature checks,
+experiment execution, analysis, and writing.
+
+\clearpage
+\bibliographystyle{plain}
+\begingroup
+\small
+\bibliography{course-project-references}
+\endgroup
+\end{document}

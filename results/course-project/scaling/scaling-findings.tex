@@ -1,0 +1,37 @@
+The scaling schedule contains 168 completed attempts; 168 meet the original-system accuracy target. The largest independent relative residual among accepted solves is $4.99\times10^{-9}$, and the largest relative coefficient discrepancy against direct Cholesky is $2.01\times10^{-8}$. Original-residual verification is timed; the additional independent accuracy audit is outside the solve timer.
+
+At the largest size, the dense FP64 kernel alone occupies 2 GiB. The maximum observed whole-worker peak RSS is 4.08 GiB. Both partial methods retain quadratic storage; the gain studied here is complete solution time.
+
+Direct Cholesky has the shortest measured mean at $n=1024$ for both kernels. As the matrix grows, the partial methods repay their setup costs. Figure~\ref{fig:scaling-fixed} holds $m=512$ fixed, so this comparison does not rely on choosing a different count at every size.
+
+For the kernel with $h=h_0$ at $n=16,384$, direct Cholesky takes 46.22 seconds. Schur-CG takes 8.72 seconds at $m=2048$, a measured 5.30-fold speedup. Nystr\"om-PCG takes 3.87 seconds at $m=128$, a measured 11.94-fold speedup. These counts minimize mean time over the declared grid.
+
+For the kernel with $h=0.35h_0$ at $n=16,384$, direct Cholesky takes 44.82 seconds. Schur-CG takes 9.54 seconds at $m=2048$, a measured 4.70-fold speedup. Nystr\"om-PCG takes 9.78 seconds at $m=512$, a measured 4.58-fold speedup. These counts minimize mean time over the declared grid.
+
+At fixed $m=512$ on the kernel with $h=h_0$, Schur iterations increase from 13 to 58, while Nystr\"om uses 2 and 2 iterations at the two endpoints. This difference explains why iteration savings become more valuable as each dense matrix action becomes more expensive. The rank-one example illustrates why the two regularized remainders can differ even with an accurate kernel representation; it is not an iteration-count prediction for these matrices.
+
+For the kernel with $h=0.35h_0$, increasing the Nystr\"om count from 512 to 2048 reduces iterations from 46 to 4. Setup changes from 4.43 to 26.12 seconds, and complete time changes from 9.78 to 27.18 seconds. The setup/solve decomposition identifies the cost of improving an already useful preconditioner.
+
+The spectral diagnostic gives effective dimensions of approximately 88 and 418 on the common 1024-point subset for the kernels with $h=h_0$ and $h=0.35h_0$, respectively. The effective dimension is $\sum_j\theta_j/(\theta_j+\mu)$ for eigenvalues of $K/n$. The paired bandwidth cases use identical FPS indices.
+
+At $n=8192$ and $m=512$ on the kernel with $h=h_0$, weakening normalized regularization by a factor of 100 changes Schur-CG from 41 to 53 iterations and from 2.09 to 2.29 seconds. This sensitivity holds the selected count fixed.
+
+At $n=8192$ and $m=512$ on the kernel with $h=h_0$, weakening normalized regularization by a factor of 100 changes Nystr\"om-PCG from 2 to 3 iterations and from 1.30 to 1.29 seconds. This sensitivity holds the selected count fixed.
+
+At $n=8192$ and $m=512$ on the kernel with $h=0.35h_0$, weakening normalized regularization by a factor of 100 changes Schur-CG from 90 to 539 iterations and from 3.35 to 13.26 seconds. This sensitivity holds the selected count fixed.
+
+At $n=8192$ and $m=512$ on the kernel with $h=0.35h_0$, weakening normalized regularization by a factor of 100 changes Nystr\"om-PCG from 35 to 321 iterations and from 2.76 to 11.63 seconds. This sensitivity holds the selected count fixed.
+
+The largest observed FP64 CG count in the weak-regularization comparison is 15249 iterations on the kernel with $h=0.35h_0$. The mean complete solve takes 360.63 seconds over two timings and reaches the original-system residual target.
+
+On the common spectral subset, weakening regularization changes the broad-kernel effective dimension from 88 to 146. This diagnostic describes the spectrum relative to regularization, rather than a full-size rank guarantee.
+
+On the common spectral subset, weakening regularization changes the narrow-kernel effective dimension from 418 to 597. This diagnostic describes the spectrum relative to regularization, rather than a full-size rank guarantee.
+
+At weaker regularization on the kernel with $h=h_0$, increasing the selected count from 512 to 1024 changes Schur-CG from 2.29 to 2.10 seconds and from 53 to 35 iterations. Direct Cholesky takes 6.64 seconds on this same system.
+
+At weaker regularization on the kernel with $h=h_0$, increasing the selected count from 512 to 1024 changes Nystr\"om-PCG from 1.29 to 2.01 seconds and from 3 to 2 iterations. Direct Cholesky takes 6.64 seconds on this same system.
+
+At weaker regularization on the kernel with $h=0.35h_0$, increasing the selected count from 512 to 1024 changes Schur-CG from 13.26 to 3.43 seconds and from 539 to 104 iterations. Direct Cholesky takes 6.63 seconds on this same system.
+
+At weaker regularization on the kernel with $h=0.35h_0$, increasing the selected count from 512 to 1024 changes Nystr\"om-PCG from 11.63 to 5.20 seconds and from 321 to 30 iterations. Direct Cholesky takes 6.63 seconds on this same system.

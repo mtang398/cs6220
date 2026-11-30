@@ -1,0 +1,31 @@
+When can low-rank structure make an accurate kernel solve cheaper?
+Nine slides, no backup or appendix. Content budget: 395 seconds, with 25 seconds reserve.
+This is a pacing estimate, not a measured presenter rehearsal.
+The slides contain the definitions, figures and conclusions; these notes are optional.
+
+1. Accurate kernel regression and computational cost — 35 seconds
+Explain the dense coefficient system and Cholesky versus CG cost. Ask whether the factorization can stop early and CG can finish the remaining solve.
+
+2. Approximation and coefficient accuracy — 35 seconds
+The near-identical matrices have very different solutions after inversion. This n=256 diagnostic concerns coefficients, not prediction error. It motivates using the approximation within an accurate iterative solve.
+
+3. Partial elimination — 60 seconds
+The selected indices define C. Elimination gives the displayed reduced right-hand side; CG solves for the remaining coefficients, and back substitution recovers the selected coefficients. Together these equations are equivalent to the original system. The remaining term S minus lambda times the identity bounds the eigenvalue interval of the reduced system. A smaller remainder tightens that interval.
+
+4. Nyström preconditioning — 60 seconds
+The selected columns and their intersection define M. Follow the residual flow: compute r with A, apply M inverse to construct the search directions, then update the coefficients. The stopping test still uses the original residual. The approximation error relative to lambda bounds the preconditioned eigenvalue interval. A smaller error tightens that interval and can reduce CG steps.
+
+5. Kernel similarity and bandwidth — 35 seconds
+The methods leave different amounts of work depending on what the columns capture. Explain bandwidth as the distance over which similarity decays, using the unchanged curves and matrices. These two kernels provide the cases compared next.
+
+6. Spectrum and remaining work — 45 seconds
+A rank-m approximation represents at most m directions. Regularization shifts the plotted eigenvalues of K/n by mu=lambda/n. The number of eigenvalues above mu gives the rank needed for spectral-norm approximation error below mu. Iteration behavior is measured later, rather than inferred as a universal ordering from this plot.
+
+7. Measured size dependence — 45 seconds
+All size-sweep solves meet the accuracy target. At fixed m=512, the full five-size comparison shows both partial methods beat Cholesky from 4096 onward. Explain speedup and the two kernel panels. The scaling systems differ from the earlier accuracy diagnostic.
+
+8. Number of selected columns — 45 seconds
+The runtime plot shows seven measured column counts for both kernels and methods. Read method colors and bandwidth line styles before following the curves. The separate Nyström comparison of 46 to 4 iterations shows convergence improving as m increases from 512 to 2048, even though total runtime rises. This requires the cost explanation next.
+
+9. Setup and solve cost — 35 seconds
+The grouped bars show why the added columns help Schur but hurt Nyström in this case: Nyström's added setup dominates its solve savings. Connect this to the opening: partial factorization speeds these larger accurate solves, while the useful amount depends on matrix structure and factor construction.

@@ -1,0 +1,139 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx}
+\usetheme{default}
+\definecolor{ink}{HTML}{19344B}
+\definecolor{muted}{HTML}{60717C}
+\definecolor{teal}{HTML}{007F78}
+\definecolor{orange}{HTML}{BA6228}
+\definecolor{paper}{HTML}{FFFFFF}
+\definecolor{wash}{HTML}{EDF4F5}
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{frametitle}{fg=ink,bg=paper}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{takeaway}{fg=ink,bg=wash}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=.65cm,text margin right=.65cm}
+\setbeamertemplate{frametitle}{\vspace{.12cm}\insertframetitle\par\vspace{.08cm}{\color{teal}\rule{1.1cm}{2pt}}\vspace{.07cm}}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/9}\hspace{.65cm}\vspace{.15cm}}
+\newcommand{\nys}{Nystr\"om}
+\newcommand{\source}[1]{\par\vspace{.08cm}{\fontsize{7.5}{9}\selectfont\color{muted}#1\par}}
+\newcommand{\takeaway}[1]{\vspace{.10cm}\begin{beamercolorbox}[sep=6pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
+\title{Exploiting Low-Rank Structure in Kernel Linear Solves}
+\author{CS 6220 Course Project}
+\date{Fall 2026}
+\begin{document}
+
+\begin{frame}{Accurate kernel regression requires a costly dense solve}
+\small Predict a target from its similarities to $n$ training samples.\par\smallskip
+{\centering\includegraphics[width=\linewidth,height=.425\textheight,keepaspectratio]{../results/course-project/story-problem.pdf}\par}
+\small $K$: similarities; $y$: observed targets; $\alpha$: coefficients; $\lambda>0$: diagonal shift.\par\smallskip
+Conjugate gradient (CG) updates $\alpha$ using matrix-vector products with $A$.\par
+Accuracy target: $\|r\|_2/\|y\|_2\leq10^{-8}$, where $r=y-A\alpha$.
+\takeaway{Can partial factorization and CG solve the system faster?}
+\source{Gaussian $K$ is positive semidefinite; $\lambda>0$ makes $A$ positive definite.}
+\end{frame}
+
+\begin{frame}{A small matrix error can produce a large solution error}
+\small A rank-$m$ approximation makes the matrix cheaper to factor. Solving $(\widehat K+\lambda I)\widehat\alpha=y$ changes the equations.\par\smallskip
+\begin{columns}[c]
+\begin{column}{.69\textwidth}
+\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{../results/course-project/matrix-approximation.pdf}
+\end{column}
+\begin{column}{.27\textwidth}
+{\color{teal}\LARGE\textbf{0.022\%}}\par
+\small relative matrix error\par\medskip
+{\color{orange}\LARGE\textbf{956\%}}\par
+\small relative coefficient error
+\end{column}
+\end{columns}
+\takeaway{Partial elimination retains exact equations for the remaining variables.}
+\source{Diagnostic: $n=256$, $m=64$, $\lambda=10^{-5}$. Errors: $\|K-\widehat K\|_2/\|K\|_2$ and $\|\widehat\alpha-\alpha\|_2/\|\alpha\|_2$; $\alpha$ is the Cholesky solution. Matrix $\|\cdot\|_2$ denotes spectral norm.}
+\end{frame}
+
+\begin{frame}{Schur elimination gives an equivalent smaller system}
+\small Select $I$ ($m$ indices); $R$ contains the remaining indices. Factor $C=A_{II}$.\par\smallskip
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.59\textwidth}
+\includegraphics[width=\linewidth]{../results/course-project/matrix-elimination.pdf}
+\end{column}
+\begin{column}{.38\textwidth}
+\small
+\[S=D-B^TC^{-1}B\]
+\textbf{Reduced solve (CG)}
+\[S\alpha_R=y_R-B^TC^{-1}y_I\]
+\textbf{Back substitution}
+\[\alpha_I=C^{-1}(y_I-B\alpha_R)\]
+\end{column}
+\end{columns}
+\medskip
+\small Elimination and back substitution preserve $A\alpha=y$.\par
+On the preceding example, Schur-CG reaches relative coefficient error $2.70\times10^{-8}$.
+\source{CG applies $Sv=Dv-B^TC^{-1}(Bv)$ using the blocks; $S$ is not formed during the solve. Matrices: $n=256$, $m=64$; $S$ shown on a signed-log color scale. Mansfield (1990).}
+\end{frame}
+
+\begin{frame}{Elimination changes the system that CG must solve}
+\small The selected variables account for the contribution $B^TC^{-1}B$.\par\smallskip
+{\centering\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{../results/course-project/matrix-residual.pdf}\par}
+\small The remaining kernel term is $E_\lambda=S-\lambda I\succeq0$.
+\[
+S=\lambda I+E_\lambda,\qquad
+\kappa_2(S)\leq1+\frac{\|E_\lambda\|_2}{\lambda}.
+\]
+\small Condition numbers on this example: $\kappa_2(A)=1.61\times10^7$; $\kappa_2(S)=3.50\times10^3$.
+\takeaway{Selecting variables that capture kernel interactions can make the remaining system easier for CG.}
+\source{$\kappa_2$: spectral condition number. Same $n=256$, $m=64$, $\lambda=10^{-5}$ example. $D$ and its correction share a linear color scale; $S$ uses a signed-log scale.}
+\end{frame}
+
+\begin{frame}{Bandwidth changes what the selected columns capture}
+\small Gaussian kernel: $K_{ij}=\exp[-\|x_i-x_j\|^2/(2h^2)]$.\par
+\small The bandwidth $h$ sets the distance over which similarity decays.\par\smallskip
+{\centering\includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]{../results/course-project/story-bandwidth.pdf}\par}
+\takeaway{How much of $K$ can $m$ columns represent? Changing $h$ changes the structure left for iteration.}
+\source{$x_i$: training input. $h_0$: median pairwise distance on the first 1024 samples. Matrices use the same 128 samples, order and color scale.}
+\end{frame}
+
+\begin{frame}{Slower eigenvalue decay requires a higher approximation rank}
+\small A factor built from $m$ columns represents at most $m$ independent directions.\par
+\small Across sizes, fix $\mu=\lambda/n$ for the normalized matrix $A/n=K/n+\mu I$.\par\smallskip
+\small The Schur bound compares $\|E_\lambda/n\|_2$ with the regularization scale $\mu$.\par
+{\centering\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{../results/course-project/scaling/scaling-spectra.pdf}\par}
+\takeaway{At $h=0.35h_0$, more eigenvalues exceed $\mu$. Approximating $K/n$ to spectral-norm error below $\mu$ requires a larger rank.}
+\source{Spectrum measured on the same 1024 inputs; eigenvalues ordered largest first. $\mu=10^{-3}/2048$. Logarithmic vertical axis.}
+\end{frame}
+
+\begin{frame}{Partial elimination accelerates larger kernel solves}
+\small Synthetic 3D Gaussian inputs; farthest-point selection; fixed $m=512$ and $\mu$.\par
+\small Baselines: Cholesky, CG and Nystr\"om-PCG (CG with a low-rank preconditioner).\par
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\textwidth}
+\small\textbf{Setup}: build $K$, select columns, factor.
+\end{column}
+\begin{column}{.48\textwidth}
+\small\textbf{Solve}: compute $\alpha$, check residual $r$.
+\end{column}
+\end{columns}
+\smallskip
+\small Total time $T=T_{\rm setup}+T_{\rm solve}$; speedup $=T_{\rm Cholesky}/T_{\rm method}$.\par
+{\centering\includegraphics[width=\linewidth,height=.47\textheight,keepaspectratio]{../results/course-project/comparison-sizes.pdf}\par}
+\small\textbf{Schur-CG is faster than Cholesky from $n=2048$ onward at $m=512$.}
+\source{Original relative residuals $\leq10^{-8}$; coefficients checked against Cholesky. Nested inputs; two-run means; one thread. CG uses no preconditioner. Speedup above 1 means faster; log axis.}
+\end{frame}
+
+\begin{frame}{How many columns should we select?}
+\small Fix $n=16{,}384$; vary $m$ with the same inputs and accuracy target.\par\vspace{.06cm}
+\includegraphics[width=\linewidth]{../results/course-project/slide-columns.pdf}
+\vspace{.03cm}
+{\fontsize{9.5}{11}\selectfont \input{../results/course-project/slide-columns-fact.tex}\par}
+\source{Two-run means; error bars show observed timing ranges. Logarithmic time axis.}
+\end{frame}
+
+\begin{frame}{More elimination reduces the remaining solve time}
+\small Decompose the same total times at $n=16{,}384$, $h=0.35h_0$, $m:512\rightarrow2048$.\par\smallskip
+{\centering\includegraphics[width=\linewidth,height=.54\textheight,keepaspectratio]{../results/course-project/slide-cost.pdf}\par}
+\takeaway{\textbf{Partial elimination accelerates the full solve while preserving its accuracy. The selected variables determine the work left for CG.}}
+\vspace{-1pt}
+\source{Mean measured times. Setup: kernel, selection and factorization. Solve: iteration, reconstruction and residual check. OpenAI Codex assisted with code, analysis and writing.}
+\end{frame}
+\end{document}

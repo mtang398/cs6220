@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "sizes": [
+    16384
+  ],
+  "bandwidth_multipliers": {
+    "broad": 1.0,
+    "narrow": 0.35
+  },
+  "dimension": 3,
+  "data_seed": 6220,
+  "selection_seed": 0,
+  "selector": "fps",
+  "normalized_regularization": 4.8828125e-07,
+  "weak_normalized_regularization": 4.8828125e-09,
+  "weak_sizes": [],
+  "fixed_counts": [
+    256,
+    512,
+    768,
+    1024,
+    1536
+  ],
+  "fraction_count": 0.015625,
+  "repetitions": 2,
+  "rtol": 1e-08,
+  "maxiter": null,
+  "blas_threads": 1,
+  "per_solve_wall_seconds": null,
+  "campaign_wall_seconds": null,
+  "memory_limit_gib": 10,
+  "normalization": "Solve (K + n*mu I) alpha = y; mu is fixed across n. Equivalent normalized kernel system has unknown n*alpha.",
+  "data": "Reuse original scaling/inputs.npz exactly, including h0 and y; no regenerated data.",
+  "selection_policy": "Farthest-point selection with seed0. Additional m256/768/1024/1536, with m512 repeated in the same session as a historical timing control. Schur-CG and Nystrom-PCG only.",
+  "timing": "Each solve independently builds K, selects and factors; all original residual verification included. Process launch, independent blocked verification, and offline spectra excluded. Repeat 2 reverses method/count order. One worker at a time.",
+  "failures": "No imposed wall-time or iteration cutoff. Solve to the unchanged residual tolerance; retain numerical failures. Initial capped attempts are archived and rerun without the cutoff.",
+  "aggregation": "Mean and raw range of2 completed timings. Compare same-session m512 control with historical timing before combining with original counts.",
+  "weak_counts": []
+}

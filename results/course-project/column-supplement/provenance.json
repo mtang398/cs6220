@@ -1,0 +1,31 @@
+{
+  "purpose": "Intermediate column counts and same-session m=512 timing control for the existing n=16384 primary study.",
+  "original_sources": {
+    "configs/course-project-scaling.json": "a66dda58e9ecb1b394b0b648925ba88100fdfbf04a416d64f2287beb79ef7e2e",
+    "scripts/run_course_scaling.py": "ee35ac9cdccb02b172cedab1972ae94c7e7cf97afeb6f4792759d96e66fdfeec",
+    "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+    "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9"
+  },
+  "preserved_files": {
+    "results/course-project/scaling/inputs.npz": "c864aa16982b754f576e17ffb4e5d267627292f13817f0af385aa4127a22387c",
+    "results/course-project/scaling/runs.jsonl": "29a48dc54fa7f5f5e4a4c703b1bf25a74ecbd89074c573948b3396d819484e89",
+    "results/course-project/scaling/summary.json": "9ef035f08880540a2b1e8932cd74c70abcdaa3c3f76a9a3ee405a63a58445182",
+    "results/course-project/scaling/manifest.json": "fddfa32616b612f50edf5c4b82639961b36b7a62ae5006ce4a34c2e7b63f86c9",
+    "results/course-project/scaling/schedule.json": "1e4a26d9c839a46586b7b05d6151e582ba51270e0cddb57f8e45a9e9f33a8c38"
+  },
+  "wrapper_sha256": "a9e42aff48ec9e118e5f32a024fa9cbdf6c7fcbf6bdc37a64200fb9b64e698e9",
+  "config_sha256": "76967e3250341505a87ae0a5532d4a3667f1ea61f80cfcfa1027ec173a910b44",
+  "new_counts": [
+    256,
+    768,
+    1024,
+    1536
+  ],
+  "control_counts": [
+    512
+  ],
+  "coefficient_reference": "Original matching case/primary/n16384/direct/repeat solution, computed outside supplemental timing.",
+  "timing": "Original complete solve timer; independent blocked residual and coefficient comparisons excluded.",
+  "wall_time_limit": null,
+  "iteration_limit": null
+}

@@ -1,0 +1,173 @@
+\subsection{Runtime as the number of training samples increases}
+Figure~\ref{fig:scaling-fixed} compares the solver speedups over Cholesky at all five sizes,
+with the number of selected columns fixed at $m=512$. At $n=1024$, direct Cholesky has the lowest
+mean runtime for both bandwidths. At $n=2048$, Schur-CG becomes faster
+than Cholesky, while \nys{}-PCG is still slower at this column count.
+From $n=4096$ onward, both methods are faster than Cholesky. At $n=8192$
+and $16384$, \nys{}-PCG is also faster than Schur-CG. The ordering therefore
+changes as the problem grows, even with the same number of selected columns.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/comparison-sizes.pdf}
+\caption{Speedup over Cholesky with $m=512$ fixed, computed as Cholesky mean total time divided by each solver's mean total time. Each mean uses two complete timings on nested inputs. Values above one indicate a faster solve; the speedup axis is logarithmic. Bandwidth and normalized regularization remain fixed as $n$ grows. Every solve reaches relative residual $10^{-8}$.}
+\label{fig:scaling-fixed}
+\end{figure}
+
+Table~\ref{tab:scaling-fixed-times} gives the completed runtimes underlying
+the speedup curves.
+
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{rrrrrr}\toprule
+$h/h_0$ & $n$ & Cholesky & CG & Schur-CG & \nys{}-PCG\\\midrule
+1 & 1024 & 0.035 & 0.121 & 0.039 & 0.113\\
+1 & 2048 & 0.219 & 0.886 & 0.105 & 0.224\\
+1 & 4096 & 1.294 & 2.709 & 0.451 & 0.596\\
+1 & 8192 & 7.211 & 10.716 & 2.094 & 1.299\\
+1 & 16384 & 46.221 & 43.187 & 9.815 & 4.420\\
+\midrule
+0.35 & 1024 & 0.033 & 0.482 & 0.039 & 0.214\\
+0.35 & 2048 & 0.223 & 2.753 & 0.156 & 0.393\\
+0.35 & 4096 & 1.161 & 10.185 & 0.693 & 0.999\\
+0.35 & 8192 & 6.914 & 37.234 & 3.355 & 2.756\\
+0.35 & 16384 & 44.815 & 145.884 & 18.079 & 9.781\\
+\bottomrule\end{tabular}
+\caption{Mean complete runtime in seconds for the fixed-$m$ size comparison in Figure~\ref{fig:scaling-fixed}. Schur-CG and \nys{}-PCG use $m=512$. Each mean includes kernel construction, selection, factorization, iteration and verification over two runs.}
+\label{tab:scaling-fixed-times}
+\end{table}
+
+Allowing each method its fastest measured count gives the comparison in
+Table~\ref{tab:scaling-largest}. On the kernel with $h=h_0$, Schur-CG takes
+\BroadSchurTime{} seconds and \nys{}-PCG takes \BroadNystromTime{} seconds,
+versus \BroadDirectTime{} seconds for direct: speedups of
+\BroadSchurSpeedup{} and \BroadNystromSpeedup{}, respectively.
+On the kernel with $h=0.35h_0$, both partial methods take about ten seconds,
+compared with \NarrowDirectTime{} seconds for direct. Their observed timing
+ranges overlap, so this case supports a similar total runtime for the two
+chosen configurations.
+
+\begin{table}[!htbp]\centering\small
+\input{../results/course-project/scaling/scaling-table.tex}
+\caption{All four solvers at $n=16{,}384$, $\mu=10^{-3}/2048$. Each partial method uses its fastest mean over the measured grid. Speedup is direct time divided by method time. The fixed-count comparison is in Figure~\ref{fig:scaling-fixed}.}
+\label{tab:scaling-largest}
+\end{table}
+
+At fixed $m=512$ on the kernel with $h=h_0$, Schur iterations grow from 13 to 58
+between the smallest and largest sizes, while \nys{}-PCG uses two iterations
+at both endpoints. The low-rank preconditioner remains especially effective
+for this kernel. Each dense matrix action becomes more expensive as $n$
+grows, making the number of such actions increasingly consequential.
+
+\subsection{Fixed and growing numbers of selected columns}
+The size sweep can also increase the number of selected columns with $n$.
+Figures~\ref{fig:count-scaling-reference} and~\ref{fig:count-scaling-small}
+compare $m=512$ with $m=n/8$. The policies coincide at $n=4096$.
+For $n=8192$ and $16384$, the growing policy reduces Schur-CG runtime at
+both bandwidths. At $h=0.35h_0$, its runtime changes from 3.35 to 2.67 seconds
+at $n=8192$ and from 18.08 to 9.54 seconds at $n=16384$.
+
+For \nys{}-PCG, the growing policy increases runtime at these larger sizes.
+At $h=0.35h_0$, the corresponding changes are 2.76 to 4.45 seconds and
+9.78 to 27.18 seconds. The next cost breakdown separates the additional
+factorization work from the reduction in iteration time.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/story-count-scaling-broad.pdf}
+\caption{Fixed $m=512$ and growing $m=n/8$ at bandwidth $h=h_0$, compared with direct Cholesky. Each panel shows one iterative method. Points and bars show means and ranges of two timings; both axes are logarithmic.}
+\label{fig:count-scaling-reference}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/story-count-scaling-narrow.pdf}
+\caption{The same column-count comparison at bandwidth $h=0.35h_0$. Inputs, normalized regularization and residual tolerance match the fixed-column size sweep. The policies select the same number of columns at $n=4096$.}
+\label{fig:count-scaling-small}
+\end{figure}
+
+\subsection{Setup time and iteration time}
+The largest-size count sweep in Figure~\ref{fig:scaling-ranks} shows a
+substantial penalty for selecting too few points on the kernel with $h=0.35h_0$.
+At $m=128$, Schur-CG takes 159.16 seconds and \nys{}-PCG takes 59.83 seconds,
+both slower than direct at 44.82 seconds. Increasing the count to 512
+reduces these times to 18.08 and 9.78 seconds.
+
+Further selection affects the two implementations differently. Schur-CG
+continues to improve through $m=2048$, reaching 9.54 seconds.
+For \nys{}-PCG, increasing $m$ from 512 to 2048 reduces iterations from
+46 to 4, but raises setup time from 4.43 to 26.12 seconds. Total runtime
+therefore rises from 9.78 to 27.18 seconds. Figure~\ref{fig:scaling-cost}
+shows where that extra work occurs. The economy SVD constructs a wider
+low-rank factor, whose cost exceeds the iteration savings in this case.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/comparison-columns.pdf}
+\caption{Effect of the number of selected columns at $n=16{,}384$. Points and bars show mean total runtime and ranges of two timings. The vertical axis is logarithmic; consecutive horizontal ticks multiply $m$ by four. Horizontal lines show mean Cholesky runtime. Iteration counts are listed separately in Table~\ref{tab:column-iterations}. The selected counts span 0.8\% to 12.5\% of the variables.}
+\label{fig:scaling-ranks}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/comparison-cost.pdf}
+\caption{Mean runtime components at $n=16{,}384$, $h=0.35h_0$ and $m=512,2048$. Setup includes kernel construction, selection and factorization; solve includes iteration, reconstruction and verification. The components add to mean complete runtime.}
+\label{fig:scaling-cost}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\begin{tabular}{rrrr}\toprule
+$h/h_0$ & $m$ & Schur-CG iterations & \nys{}-PCG iterations\\\midrule
+1 & 128 & 110 & 10\\
+1 & 512 & 58 & 2\\
+1 & 2048 & 28 & 2\\
+\midrule
+0.35 & 128 & 908 & 554\\
+0.35 & 512 & 142 & 46\\
+0.35 & 2048 & 49 & 4\\
+\bottomrule\end{tabular}
+\caption{Iteration counts for the column sweep at $n=16{,}384$. The counts agree across the two repeated timings. All runs attain the same original-system residual target.}
+\label{tab:column-iterations}
+\end{table}
+
+On the kernel with $h=h_0$, \nys{}-PCG already takes only ten iterations at $m=128$.
+Its best tested count is consequently much smaller than on the kernel with $h=0.35h_0$. This connects the spectrum in Figure~\ref{fig:scaling-spectrum}
+to the observed runtimes: faster eigenvalue decay allows fewer columns
+to provide an effective preconditioner in this experiment.
+
+\subsection{Effect of regularization}
+Holding $n=8192$ and $m=512$ fixed, reducing $\mu$ by a factor of 100 changes
+the Schur iteration count at $h=0.35h_0$ from 90 to 539 iterations and the \nys{} count
+from 35 to 321. Their total runtimes rise from 3.35 to 13.26 seconds and
+from 2.76 to 11.63 seconds, respectively. Both now take longer than Cholesky at
+6.63 seconds (Table~\ref{tab:scaling-regularization}). On the spectral subset,
+the effective dimension at $h=0.35h_0$ rises from 418 to 597 because more
+of the tail lies above the regularization scale.
+
+\begin{table}[!htbp]\centering\small
+\input{../results/course-project/scaling/scaling-regularization.tex}
+\caption{Regularization sensitivity at $n=8192$ and $m=512$. Primary $\mu=10^{-3}/2048$ and a hundredfold weaker value use identical inputs and selection. Entries give mean runtimes in seconds and iteration counts. All entries meet the same residual target.}
+\label{tab:scaling-regularization}
+\end{table}
+
+Increasing the selected count to 1024 restores a runtime advantage:
+Schur-CG takes 3.43 seconds and \nys{}-PCG takes 5.20 seconds, with 104 and
+30 iterations, respectively (Figure~\ref{fig:scaling-weak-counts}). Solves with $h=h_0$ take less time: at $m=512$ the weakly regularized system takes only
+2.29 seconds with Schur and 1.29 seconds with \nys{}. Increasing its count
+to 1024 gives 2.10 and 2.01 seconds. The additional selection helps Schur
+slightly and makes \nys{} slower on this case.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.98\linewidth]{../results/course-project/story-weak-counts.pdf}
+\caption{Effect of the number of selected columns under weaker regularization, $n=8192$, $\mu=10^{-5}/2048$. Points and bars show mean total runtime and raw range of two runs. Direct bands span its two timings. Both panels share linear axes.}
+\label{fig:scaling-weak-counts}
+\end{figure}
+
+Plain CG reaches the same target on the kernel with $h=0.35h_0$ and weaker regularization after 15,249
+iterations, taking 360.63 seconds on average. Direct Cholesky takes 6.63 seconds for the same system.
+
+\subsection{Accuracy and memory at the larger sizes}
+All 168 scaling runs attain the original-system target. The largest
+independently recomputed relative residual is $4.99\times10^{-9}$; the
+largest relative coefficient difference from direct Cholesky is
+$2.01\times10^{-8}$. Original-residual verification is included in the
+solve timer. These additional independent checks are performed afterward.
+
+At $n=16{,}384$, the dense FP64 kernel alone occupies 2 GiB. Maximum
+whole-worker peak RSS is 4.08 GiB, including the independent check.
+The current implementations therefore trade factorization and iteration
+time while retaining quadratic storage. Schur-CG stores dense blocks, while \nys{}-PCG also stores low-rank factors.
+Their memory requirements therefore differ at the same number of selected columns.

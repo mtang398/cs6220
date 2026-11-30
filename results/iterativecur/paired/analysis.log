@@ -1,0 +1,98 @@
+{
+  "methods": [
+    {
+      "family": "all",
+      "method": "doubling",
+      "trials": 320,
+      "verified": 320,
+      "false_stops": 0,
+      "inconsistent_repeats": 0,
+      "error_over_target": {
+        "count": 320,
+        "median": 0.01929056850250278,
+        "q25": 5.702530779005254e-06,
+        "q75": 0.2952962814249933,
+        "minimum": 1.1334158498486761e-09,
+        "maximum": 0.8915900469942027
+      }
+    },
+    {
+      "family": "all",
+      "method": "fresh",
+      "trials": 320,
+      "verified": 302,
+      "false_stops": 18,
+      "inconsistent_repeats": 0,
+      "error_over_target": {
+        "count": 320,
+        "median": 0.4544824697855671,
+        "q25": 0.1209271852704118,
+        "q75": 0.773074855528824,
+        "minimum": 1.1209951154676908e-07,
+        "maximum": 1.2623712897891877
+      }
+    },
+    {
+      "family": "all",
+      "method": "recycled",
+      "trials": 320,
+      "verified": 283,
+      "false_stops": 37,
+      "inconsistent_repeats": 0,
+      "error_over_target": {
+        "count": 320,
+        "median": 0.44498352308351974,
+        "q25": 0.10249630458307618,
+        "q75": 0.8099847258200501,
+        "minimum": 1.112600433826278e-07,
+        "maximum": 1.5131229774044788
+      }
+    }
+  ],
+  "matched_comparisons": [
+    {
+      "family": "all",
+      "comparison": "doubling/recycled",
+      "eligible_pairs": 320,
+      "both_verified": 283,
+      "algorithm_time_ratio": {
+        "count": 283,
+        "median": 1.1441591277982412,
+        "q25": 0.757506440837318,
+        "q75": 1.6103691601957446,
+        "minimum": 0.19650095901159478,
+        "maximum": 4.393351666208521
+      },
+      "audited_time_ratio": {
+        "count": 283,
+        "median": 1.1101242072784345,
+        "q25": 0.7636580961009127,
+        "q75": 1.5276956129739618,
+        "minimum": 0.2205112925214549,
+        "maximum": 3.786217301358352
+      }
+    },
+    {
+      "family": "all",
+      "comparison": "fresh/recycled",
+      "eligible_pairs": 320,
+      "both_verified": 274,
+      "algorithm_time_ratio": {
+        "count": 274,
+        "median": 1.1840328876462594,
+        "q25": 1.0272214264588524,
+        "q75": 1.4358775851769037,
+        "minimum": 0.47901020149580287,
+        "maximum": 3.5819374020597157
+      },
+      "audited_time_ratio": {
+        "count": 274,
+        "median": 1.1432599858043335,
+        "q25": 1.0249833396600958,
+        "q75": 1.3473593108928437,
+        "minimum": 0.4586621200544643,
+        "maximum": 3.176897886110637
+      }
+    }
+  ]
+}

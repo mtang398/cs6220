@@ -1,0 +1,45 @@
+{
+  "sources": {
+    "runs.jsonl": "34564b892431edf5abe565e29ac28cdb7d6470fe87bf3b5aac5f58822b6a5d38",
+    "summary.json": "faca65fc0365e620dfdaf61cf74548e3a6712ef563b1c8bc8423f2cf2205c739",
+    "spectra.json": "f507879fe4c4dbfa997f277a8d8c53a9481ea63b25548ae5829c7e2fc0ced92b"
+  },
+  "runtime": "Median of three seed means; bars span seed means; two repeats per seed.",
+  "spectrum": "Existing Smooth n=256 diagnostic; FPS, lambda=1e-5, selection seed 0.",
+  "cost": "Arithmetic means of all six runs; stacked components add to complete time.",
+  "selection": "Concrete, Schur, m=320, lambda=1e-5; median of seed means.",
+  "cost_values": [
+    {
+      "method": "nystrom",
+      "rank": 320,
+      "mean_setup": 0.15908562701467113,
+      "mean_solve": 0.13586356399658447,
+      "mean_total": 0.2949491910112556,
+      "mean_iterations": 61.666666666666664
+    },
+    {
+      "method": "nystrom",
+      "rank": 640,
+      "mean_setup": 0.47757226699225913,
+      "mean_solve": 0.047616762177009754,
+      "mean_total": 0.5251890291692689,
+      "mean_iterations": 15
+    },
+    {
+      "method": "schur",
+      "rank": 320,
+      "mean_setup": 0.061526007998812325,
+      "mean_solve": 0.19602283799516348,
+      "mean_total": 0.2575488459939758,
+      "mean_iterations": 120.66666666666667
+    },
+    {
+      "method": "schur",
+      "rank": 640,
+      "mean_setup": 0.0808451463332555,
+      "mean_solve": 0.05902630282798782,
+      "mean_total": 0.13987144916124333,
+      "mean_iterations": 37.666666666666664
+    }
+  ]
+}

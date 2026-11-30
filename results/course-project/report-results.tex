@@ -1,0 +1,51 @@
+Of 1120 scheduled solves, 1112 reach the original-system target. The eight failures are plain-CG runs that reached 2000 iterations without attaining the target accuracy. Their residuals and elapsed times are retained; speedups use completed solves only. 
+
+Across 270 fully converged paired seed/settings, Schur has lower mean total time in 164. The geometric mean of the paired time ratio $T_{\mathrm{Nys}}/T_{\mathrm{Schur}}$ is 1.43. This aggregate describes the matched count, selector, regularization and data grid.
+
+\input{../results/course-project/time-table.tex}
+
+\subsubsection{Selected count and total runtime}
+
+Table~\ref{tab:time} compares the methods at the same count and selector. Figure~\ref{fig:runtime} shows how the conclusion changes with count. Selection and factorization are recomputed in every timed solve; each measurement solves one right-hand side.
+
+For farthest-point selection at $\lambda=10^{-5}$, \nys{} is faster at $m=128$ in 5 of five cases, while Schur is faster at $m=640$ in 5 of five. A small \nys{} factor has low setup cost; constructing a wider low-rank factor with an SVD increases that cost.
+
+On Smooth, increasing the \nys{} count from 320 to 640 reduces the median iteration count from 62 to 15, but raises total runtime from 0.295 to 0.515 seconds. Schur at 640 uses 38 iterations and takes 0.139 seconds: more iterations than \nys{}, yet less total work in this implementation. Direct Cholesky takes 0.162 seconds.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{../results/course-project/runtime.pdf}\caption{Farthest-point selection at $\lambda=10^{-5}$. Points are medians of three seed means; bars span their minimum and maximum. Dashed lines are direct Cholesky.}\label{fig:runtime}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{../results/course-project/cost.pdf}\caption{Setup and remaining solve costs for $m=320$, farthest-point selection, and $\lambda=10^{-5}$. Heights are means over all three seeds and two repeats so that components add to total runtime. Setup includes kernel construction, selection and factorization.}\label{fig:cost}\end{figure}
+
+\subsubsection{Selection and spectral interpretation}
+
+Figure~\ref{fig:selection} holds the selected count at 128. Both algorithms use identical selected columns. The selection rules depend on the kernel matrix or input geometry. The three synthetic targets share kernel geometry, so changes across their iteration counts reflect right-hand-side dependence for a fixed matrix spectrum.
+
+Selection has a substantial effect on the remaining solve. On Concrete at $m=320$, uniform selection needs a median 311 Schur iterations, versus 71 for farthest-point and 61 for RPCholesky. RPCholesky takes 0.047 seconds versus 0.034 for farthest-point. Residual-based matrix selection can improve the remaining problem while its own cost changes the time ranking.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{../results/course-project/selection.pdf}\caption{Selector comparison at $m=128$, $\lambda=10^{-5}$. Each point is the median iteration count across three selection seeds after averaging the two repetitions.}\label{fig:selection}\end{figure}
+
+Figure~\ref{fig:spectra} normalizes each spectrum by its own maximum. This normalization shows the relative decay of the eigenvalues. The Schur matrix has fewer eigenvalues because variables were eliminated; the PCG spectrum is computed from the symmetric generalized eigenproblem $(A,M)$.
+
+For the Smooth diagnostic, $\kappa_2(A)=1.61\times10^{7}$, $\kappa_2(S)=3.50\times10^{3}$, and the generalized preconditioned condition number is $1.35\times10^{3}$. Both substantially reduce the condition number, and \nys{} has the smaller condition number here. This is consistent with its lower iteration count (216 versus 290), while the full-size timing comparisons show why iteration improvement alone is insufficient.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{../results/course-project/spectra.pdf}\caption{Offline $n=256$ diagnostics: farthest-point selection, $m=64$, $\lambda=10^{-5}$. Ordered spectra are normalized by their respective maxima. These matrices are distinct from the full-size timed systems.}\label{fig:spectra}\end{figure}
+
+\subsubsection{Accuracy and storage}
+
+The largest verified relative residual among successful solves is $7.17\times10^{-9}$. The largest relative difference in held-out predictions from dense Cholesky is $1.38\times10^{-8}$; the maximum relative coefficient difference is $1.62\times10^{-7}$. The solvers preserve the predictions of the same fitted kernel model to this numerical accuracy.
+
+For the regression application, held-out RMSE in original target units at $\lambda=10^{-3}$ and $10^{-5}$, respectively, is Concrete: 5.415 and 6.250; Airfoil: 2.769 and 2.311. These values use the fixed regularization settings from the protocol. Changing regularization affects the two regression tasks differently, while changing the solver preserves the fitted predictions.
+
+\begin{table}[!htbp]\centering
+\begin{tabular}{lr}\toprule
+Method & Peak traced arrays (MiB)\\\midrule
+Schur-CG & 57.3\\
+\nys{}-PCG & 81.4\\
+CG & 32.2\\
+Cholesky & 64.1\\\bottomrule
+\end{tabular}
+\caption{Peak traced array allocation at $n=2048$, $m=640$, with RPCholesky selection. The tracer includes temporary arrays and excludes pre-existing immutable inputs.}
+\label{tab:memory}
+\end{table}
+
+Table~\ref{tab:memory} measures array allocations within each solve; process RSS also includes the rest of the worker. Each implementation stores the complete dense kernel matrix.

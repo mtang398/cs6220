@@ -1,0 +1,317 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,graphicx,microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\clubpenalty=10000
+\widowpenalty=10000
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\fign}[3]{\begin{figure}[htbp]\centering\includegraphics[width=.96\linewidth]{../results/iterativecur/figures/#1.pdf}\caption{#2}\label{#3}\end{figure}}
+\newtheorem{proposition}{Proposition}
+\title{Approximating a Matrix to a Requested Accuracy\\with a Small Recycled Sketch}
+\author{CS 6220: Data-sparse Matrix Computations\\Course Project}
+\date{Fall 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Low-rank approximation is often specified by an error tolerance rather than a known rank. IterativeCUR grows an approximation from actual rows and columns while recycling one small random sketch. We implement the method, apply it to Gaussian similarity matrices, and study how matrix structure, block size and stopping rules affect accuracy and cost. Recycling avoids repeated full-matrix sketches and reduces construction time on many successfully verified cases, but the practical stopping estimate can underestimate the true error. Independent Gaussian validation with a probability-adjusted threshold meets all 320 targets in a separate stopping study. We derive a less conservative threshold using the standard Gaussian Chernoff bound and the same probability budget. It saves selection steps in 45 of 320 matched cases, with all requested accuracies attained; measured time benefits are concentrated in those cases. The results connect the computational benefit of sketch reuse to the cost of deciding when the approximation is accurate enough.
+\end{abstract}
+
+\section{Compression when the required rank is unknown}
+A similarity matrix records how strongly each sample resembles every other sample. Storing all pairwise similarities requires quadratic space; applying the matrix to a vector also takes quadratic work. If a few representative rows and columns capture the interactions accurately, they provide a smaller representation that can be stored and applied more cheaply. The number required depends on the data, the similarity function and the requested accuracy.
+
+This creates a practical difficulty: the user can specify an acceptable approximation error without knowing a suitable rank. A fixed-rank construction may return too little accuracy or build a larger factor than necessary. Rebuilding approximations at successively larger ranks spends work again on parts of the matrix already examined. The question studied here is whether a small initial sketch can guide a growing approximation until it reaches the requested accuracy.
+
+We examine IterativeCUR, introduced by Pritchard et al.\cite{iterativecur}. The method selects rows and columns from the current approximation residual, but avoids repeatedly sketching the full input. It caches one small Gaussian sketch and updates its residual algebraically. The rank of the approximation grows beyond the width of that sketch. This makes the method suitable for the unknown-rank problem: selection follows the remaining error, while information from the initial matrix pass is reused.
+
+The resulting approximation and its stopping estimate must be assessed separately. A small sketch can guide useful selections while underestimating the final error. Our study therefore measures attained rank, complete construction cost and the actual Frobenius error after return. We also implement the independent-validation approach in the paper and derive a sharper calibration of its stopping threshold. The investigation combines an implementation of the published algorithm, an application to similarity compression, and analysis of the accuracy guarantee.
+
+\section{CUR approximation and similarity matrices}
+For $A\in\R^{m\times n}$, select row indices $I$ and column indices $J$, with $|I|=|J|=r$. The cross approximation is
+\begin{equation}
+ C=A_{:,J},\qquad R=A_{I,:},\qquad W=A_{I,J},\qquad
+ \widehat A=CUR,\quad U=W^\dagger. \label{eq:cur}
+\end{equation}
+Here $\dagger$ denotes the Moore--Penrose pseudoinverse. Actual matrix subsets form $C$ and $R$, a distinguishing feature of CUR decompositions\cite{cur}. The target is
+\begin{equation}
+ e=\frac{\norm{A-\widehat A}_F}{\norm A_F}\leq\epsilon,
+ \qquad \norm A_F^2=\sum_{ij}A_{ij}^2. \label{eq:target}
+\end{equation}
+For nonzero $A$, this measures approximation error relative to the input's Frobenius norm. A rank-$r$ SVD gives the smallest possible Frobenius error among all rank-$r$ matrices; the squared optimum is the sum of squared singular values beyond $r$. This provides a reference curve for the controlled-spectrum experiments.
+
+Storing dense CUR factors requires $mr+rn+r^2$ entries. Applying the approximation uses $C(U(Rv))$, rather than multiplying by all entries of $A$. Compression is useful when $r$ is sufficiently smaller than both matrix dimensions. The experiments construct and retain the dense input; output factor storage is distinguished from peak working memory.
+
+For the application, points $x_i\in\R^3$ define Gaussian similarities
+\begin{equation}
+ A_{ij}=\exp\left(-\frac{\norm{x_i-x_j}_2^2}{2h^2}\right). \label{eq:kernel}
+\end{equation}
+The bandwidth $h$ is the distance over which similarity decreases: at distance $h$, the kernel value is $e^{-1/2}$. We compare $h=h_0$ and $h=0.35h_0$ on the same points, where $h_0$ is the median pairwise distance. Different bandwidths change the matrix's approximation difficulty. Both the selected rows and the selected columns correspond to actual samples. They need not have identical index sets, so the resulting CUR approximation need not be symmetric.
+\fign{application}{Illustration on 128 Gaussian points in two dimensions, with median-distance bandwidth $h=1.613$. At requested error $10^{-3}$, IterativeCUR selects 24 rows and columns and attains error $1.33\times10^{-4}$. The factors contain 6,720 entries, compared with 16,384 in the input. This illustration is separate from the main three-dimensional application trials.}{fig:application}
+
+\section{Building a large approximation from a small sketch}
+Let $b$ be the number of indices added per iteration and $c=\lfloor1.1b\rfloor$. Draw $G\in\R^{c\times m}$ with independent standard Gaussian entries and cache $Y=GA$. Given current factors, the residual sketch is
+\begin{equation}
+ Z=G(A-CUR)=Y-(GC)UR=Y-Y_{:,J}UR. \label{eq:cache}
+\end{equation}
+The last equality is the computational saving: $GC$ is already contained in $Y$. Updating $Z$ does not require another product of a sketch matrix with the entire input.
+
+Algorithm~3.1 of Pritchard et al.\cite{iterativecur} repeats the following operations:
+\begin{enumerate}
+\item Select up to $b$ new column indices $J_+$ by pivoting on $Z$.
+\item Form the actual residual columns $A_{:,J_+}-CUR_{:,J_+}$.
+\item Select new row indices $I_+$ from these residual columns.
+\item Append $I_+$ and $J_+$, update $C,R,U$, and update $Z$ using Equation~\eqref{eq:cache}.
+\item Stop when the sketched relative error $\norm Z_F/\norm Y_F$ is at most $\epsilon$.
+\end{enumerate}
+Previously selected indices remain in the approximation. After $k$ complete blocks, it contains $kb$ rows and columns while $Y$ still has only $c$ rows. The row selection depends on the newly selected residual columns; selecting rows and columns independently can produce a poorly conditioned intersection.
+\fign{cur-matrices}{The matrix subsets used by CUR on a separate 36-point Gaussian illustration: four selected columns $C$, four selected rows $R$, and their $4\times4$ intersection $W$. The illustrated approximation is $CW^\dagger R$.}{fig:method}
+\fign{residual-sketch}{Residual sketches on the same 36-point illustration, with four, eight and twelve selected rows and columns. The sketch remains $4\times36$. The displayed errors, $30.60\%$, $2.34\%$ and $0.28\%$, are measured against the full matrix, separately from the sketched residual.}{fig:residual}
+
+\subsection{Implementation and computational work}
+We independently implement the paper's Algorithm~3.1 in Python and use the authors' MATLAB reference package\cite{iterativecurcode} to compare the selection and update mechanisms. Our implementation uses LU with partial pivoting (LUPP) for both selections, the paper's practical default. It excludes previously selected indices, allows shorter blocks when the residual is numerically deficient, and records failures and attained ranks. The core is recomputed with a rank-revealing least-squares solve using LAPACK \texttt{gelsy}. The rank threshold is machine epsilon times the core dimension. The Python implementation explicitly represents $U=W^\dagger$; the MATLAB reference instead applies the core through QR factors. We use double precision and one BLAS thread.
+
+For fixed $b$, the initial dense sketch costs $O(bmn)$. The paper states total cost $O(mn+(m+n)r^2)$ with suitable factor updates. Our implementation recomputes the growing core rather than maintaining an incremental factorization. Summing cubic core costs over $r/b$ steps gives $O(r^4/b)$ work in the worst case. Measured runtimes therefore describe this implementation, including core recomputation and residual updates. The cached sketch avoids repeated full-matrix products, but does not remove growing-factor work.
+
+\subsection{What the approximation theory establishes}
+For nonsingular intersections, the paper's Lemma~4.2 shows that appending rows and columns adds a cross approximation of the current residual. This explains why new selections address the error left by earlier ones. Theorem~4.4 analyzes a specific Osinsky selection procedure. In its notation, if $E_i$ is the residual before block $i$ and $X_i=GE_i$, the resulting bound has the form
+\begin{equation}
+ \norm{A-\widehat A_k}_F
+ \leq (1+b)^k\norm A_F
+ \prod_{i=1}^k\frac{\norm{E_i-E_iX_i^\dagger X_i}_F}{\norm{E_i}_F}. \label{eq:paper-bound}
+\end{equation}
+This connects progress to how well each residual sketch captures its row space. Our LUPP implementation is not the selection rule in that theorem. The paper's subsequent comparison to optimal SVD error in Remark~4.5 is heuristic and explicitly sets aside dependence created by reusing the sketch. We evaluate the practical rule through measured approximation errors; the stopping guarantee below uses a separate independent sketch.
+
+\section{Knowing when the requested accuracy has been reached}
+The same $G$ guides selection and estimates its resulting error. Independence assumptions for a fixed residual therefore do not automatically apply to the selected output. The paper's Section~3.3 addresses this with Gaussian vectors reserved for validation. Draw $H\in\R^{w\times m}$, independently of all selection randomness, with entries $N(0,1/w)$. Cache $HA$ and compute
+\begin{equation}
+ z_i=\frac{\norm{HA-(HA)_{:,J_i}U_iR_i}_F}{\norm A_F}
+     =\frac{\norm{HE_i}_F}{\norm A_F}. \label{eq:monitor}
+\end{equation}
+Here $(HA)_{:,J_i}=HC_i$ is obtained from the cached monitor sketch. The exact input norm supplies the denominator. Validation values control acceptance only; they do not change the next selection.
+
+\subsection{Independent validation with a finite testing budget}
+Let $T$ bound the number of checks and $\delta\in(0,1)$ be the total probability budget for accepting an approximation whose true error exceeds $\epsilon$. The Gaussian lower-tail bound reproduced as Theorem~3.2 in IterativeCUR, attributed there to Gratton and Titley-P\'eloquin\cite{gratton}, gives the threshold
+\begin{equation}
+ c_{\rm quad}=\sqrt{1-2\sqrt{\log(T/\delta)/w}},\qquad
+ z_i\leq c_{\rm quad}\epsilon, \label{eq:quad}
+\end{equation}
+provided $w>4\log(T/\delta)$. Allocating probability $\delta/T$ to each check bounds the probability of any false stop by $\delta$.
+
+Each checked update in our implementation adds at least one new row and column; there is no initial check. Thus $T=\min(m,n)$ remains valid when a deficient block has fewer than $b$ indices. A rank limit or breakdown without passing the threshold is not an accepted approximation. The guarantee is probabilistic and concerns exact arithmetic; final direct residual evaluation checks the floating-point output.
+
+\subsection{A sharper Gaussian threshold}
+The quadratic exponent in Equation~\eqref{eq:quad} can be replaced by the standard Gaussian Chernoff exponent. Gaussian quadratic-form concentration is also the basis of stochastic trace estimation\cite{roosta}. The following derivation applies that analysis to the same independent monitor.
+
+\begin{proposition}
+For a fixed nonzero residual $E$ independent of $H$ and $0<q<1$,
+\begin{equation}
+ \Pr\left(\frac{\norm{HE}_F^2}{\norm E_F^2}\leq q\right)
+ \leq \exp\left[-\frac w2(q-1-\log q)\right]. \label{eq:chernoff}
+\end{equation}
+Let $q_*$ be the unique solution in $(0,1)$ of
+\begin{equation}
+ q_*-1-\log q_*=\frac{2\log(T/\delta)}w. \label{eq:root}
+\end{equation}
+If the selection path is independent of $H$, accepting at $z_i\leq\epsilon\sqrt{q_*}$ in at most $T$ checks has probability at most $\delta$ of any false stop.
+\end{proposition}
+\begin{proof}
+Let $p_j=\sigma_j(E)^2/\norm E_F^2$, so $p_j\geq0$ and $\sum_jp_j=1$. Gaussian rotational invariance gives
+\[
+ Z=\frac{\norm{HE}_F^2}{\norm E_F^2}
+   =\frac1w\sum_{a=1}^w\sum_jp_jg_{aj}^2
+\]
+with independent standard Gaussian $g_{aj}$. For $t>0$,
+\[
+ \mathbb E e^{-twZ}=\prod_j(1+2tp_j)^{-w/2}
+ \leq(1+2t)^{-w/2}.
+\]
+The inequality follows by expanding the product: its constant and linear terms sum to $1+2t$, and all higher terms are nonnegative. Markov's inequality bounds $\Pr(Z\leq q)$ by $e^{twq}(1+2t)^{-w/2}$. Choosing $t=(1/q-1)/2$ proves Equation~\eqref{eq:chernoff}.
+
+Condition on the input and selection randomness, and consider the candidate sequence obtained by continuing regardless of the monitor's stopping decisions. This sequence is independent of $H$. A false acceptance of candidate $i$ implies $\norm{HE_i}_F^2/\norm{E_i}_F^2<q_*$. Its probability is at most $\delta/T$ by Equations~\eqref{eq:chernoff}--\eqref{eq:root}. The union bound over at most $T$ candidates gives $\delta$, and averaging over selection randomness preserves it. Different checks may use the same $H$.
+\end{proof}
+
+For $u=1-q\in(0,1)$,
+\[
+ q-1-\log q=\frac{u^2}{2}+\frac{u^3}{3}+\cdots>\frac{u^2}{2}.
+\]
+Thus $\sqrt{q_*}>c_{\rm quad}$ whenever the quadratic threshold exists. On identical candidate and monitor paths, the larger threshold accepts no later. It can save a block when one threshold is crossed before the other; it need not save work if both are crossed in the same block. For $w=128$, $T=512$, $\delta=0.05$, the multipliers are $0.6803$ and $0.7446$. This is a calibration refinement using a standard bound; selection and CUR construction are unchanged. Section~\ref{sec:calibration-results} measures its effect on the number of selected blocks.
+
+\section{Experimental design}
+We distinguish data seeds, selection seeds and timing repeats. A trial fixes the matrix, block size, tolerance and selection seed. Repeating a trial measures timing variation, not another independent algorithm outcome. All methods run sequentially with one BLAS thread on an Intel Core i7-13700H under WSL2/Linux, using Python 3.13.12, NumPy 2.5.5, SciPy 1.18.1 and OpenBLAS 0.3.34.237.2. There is no wall-time cutoff; the maximum selected count is the smaller matrix dimension. Input generation is recorded separately and excluded from construction time.
+
+\subsection{Matrices}
+The completed paired and stopping studies use four families. Controlled matrices have shape $N\times(3N/2)$ and are generated as $A=Q_L\Sigma Q_R^T$, using independently generated Gaussian matrices followed by thin QR. The two spectral choices are:
+\begin{itemize}
+\item A spectral gap: the first $N/8$ singular values decrease geometrically from $1$ to $0.1$, followed by a flat $10^{-6}$ tail.
+\item Gradual decay: $\sigma_j=\exp[-12(j-1)/(N-1)]$, for $1\leq j\leq N$.
+\end{itemize}
+The two application families are $N\times N$ Gaussian similarity matrices from standard Gaussian points in three dimensions, at the bandwidths in Equation~\eqref{eq:kernel}. Data seeds are 6220 and 6221, with the matrix generator seeded by the data seed plus $N$. Each pair of bandwidths shares its input points. Generation factors and known singular values are used for evaluation, not exposed to selection.
+
+\subsection{Methods and timing}
+The paired comparison uses practical IterativeCUR, a fresh-sketch control, and a rank-doubling control. The fresh-sketch control follows the same incremental selection procedure but forms a new Gaussian sketch each block. It shares the initial sketch with IterativeCUR. The doubling control rebuilds a coupled sketched-LUPP CUR at counts $b,2b,4b,\ldots$, with sketch width $\lfloor1.1r\rfloor$ at requested count $r$; it charges all unsuccessful trials. These controls use their current selection sketch for stopping, and share the core solver conventions.
+
+Construction time includes sketching, selection, all core computations, residual updates and internal stopping checks. After return, a blocked direct computation measures Equation~\eqref{eq:target}; its time is recorded separately. We report both construction time and their sum, called total time including the error audit. A return whose internal test passes but true error exceeds $\epsilon$ is a false stop. Unsuccessful outputs retain their times and errors. Timing ratios use only pairs where both outputs meet the same requested tolerance, with eligible counts reported alongside them.
+
+The paired study uses $N=256,512$, $b=8,16$, $\epsilon=10^{-2},10^{-4}$, two data seeds and five selection seeds. This gives 320 trials per method. Two timing repeats per trial, with reversed method order on the second repeat, yield 1,920 executions across the three methods. Timing summaries first take the median across repeats, then summarize paired trial ratios.
+
+The separate stopping study fixes $N=512$, uses the same two block sizes and tolerances, two data seeds and ten selection seeds, giving 320 trials per variant and one execution per trial. It compares the selection-sketch rule, an independent nominal-threshold rule with $w=64$, and Equation~\eqref{eq:quad} with $w=128$, $\delta=0.05$, $T=512$. Because both width and threshold differ between the latter two, that comparison evaluates their combined policy rather than isolating threshold calibration. All three preserve the same selection procedure.
+
+\section{Results}
+\subsection{An initial implementation pilot}
+A preceding pilot contains 96 executions of practical IterativeCUR: four families, two sizes, two block sizes, two tolerances and three selection seeds, on one data realization per size. It reaches the true target in 83 cases and returns prematurely in 13, with maximum error $1.4452\epsilon$. These results motivated the independent stopping study. They are kept separate from the subsequent trials and are not used as additional timing repeats or accuracy samples in the tables below.
+
+\subsection{Sketch reuse and verified accuracy}
+Table~\ref{tab:paired-accuracy} shows all 320 trials per method in the paired study. The practical recycled sketch has 37 false stops, compared with 18 for the fresh-sketch control. The doubling control meets all targets in this sample. Its substantially smaller median error-to-target ratio, $0.0193$, also indicates that its discrete rank increases frequently go well beyond the requested accuracy.
+\begin{table}[htbp]\centering
+\begin{tabular}{lrrr}\toprule
+Family & Recycled & Fresh & Doubling\\\midrule
+Spectral gap &80/80&80/80&80/80\\
+Gradual decay &71/80&78/80&80/80\\
+Gaussian, $h=h_0$ &76/80&77/80&80/80\\
+Gaussian, $h=0.35h_0$ &56/80&67/80&80/80\\\midrule
+All &283/320&302/320&320/320\\\bottomrule
+\end{tabular}
+\caption{Trials meeting the directly evaluated Frobenius tolerance in the paired study. Each trial has two timing repeats with consistent outcomes. All unsuccessful returns in this table are false stops.}\label{tab:paired-accuracy}
+\end{table}
+
+On the 283 pairs where doubling and recycled outputs both meet the target, the median construction-time ratio $T_{\rm doubling}/T_{\rm recycled}$ is $1.144$, with interquartile range $[0.758,1.610]$. Including the exact error audit gives $1.110$ with interquartile range $[0.764,1.528]$. Recycling is therefore not uniformly faster. For gradual-decay matrices the median construction ratio is $0.595$, favoring doubling; for the gap matrices it is $1.357$.
+
+The fresh/recycled comparison has 274 successful pairs. Its median construction-time ratio is $1.184$ and its interquartile range is $[1.027,1.436]$; including the audit gives $1.143$. This comparison supports a computational benefit from avoiding repeated sketches on many successful cases. The accompanying failures show why time and achieved accuracy must be read together. None of these conditional ratios incorporates a repair cost for unsuccessful outputs.
+\fign{paired-accuracy}{Empirical cumulative distributions of actual error divided by requested error in the paired study. Values above one miss the target. Legends include all 320 trial outcomes per method.}{fig:paired}
+
+\subsection{Block size, tolerance and attained rank}
+Table~\ref{tab:block-tolerance} separates the effects of the requested tolerance and the number of indices added per step. It uses all recycled-method trials from the paired study, with ten data/selection-seed combinations in each cell. Returned ranks and construction times include false stops, whose counts are explicit. Consequently a smaller time in a cell with failed targets does not establish an equal-accuracy advantage.
+
+At $N=512$ on gradual decay, tightening the tolerance from $10^{-2}$ to $10^{-4}$ raises the median selected count from 328 to 512 for both block sizes. At the tighter tolerance all ten cases succeed, and increasing $b$ from 8 to 16 lowers median construction time from 0.610 to 0.335 seconds while leaving the median rank unchanged. Larger blocks reduce the number of core recomputations in this example. On the spectral-gap matrix, the selected count stays at 64 across both tolerances and block sizes. The gap makes the two accuracy targets achievable at the same retained count. Gaussian matrices show a different dependence: at $N=512$ and $b=16$, tightening the target increases median rank from 32 to 80 at $h=h_0$, and from 160 to 304 at $h=0.35h_0$.
+\begin{table}[htbp]\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}\toprule
+&&&\multicolumn{3}{c}{$N=256$}&\multicolumn{3}{c}{$N=512$}\\
+Family & $b$ & $\epsilon$ & Pass & Rank & ms & Pass & Rank & ms\\\midrule
+Spectral gap & 8 & $10^{-2}$ & 10/10 & 32 & 6.1 & 10/10 & 64 & 9.8\\
+ & 8 & $10^{-4}$ & 10/10 & 32 & 6.7 & 10/10 & 64 & 7.6\\
+ & 16 & $10^{-2}$ & 10/10 & 32 & 5.5 & 10/10 & 64 & 6.6\\
+ & 16 & $10^{-4}$ & 10/10 & 32 & 5.7 & 10/10 & 64 & 7.5\\
+\midrule
+Gradual decay & 8 & $10^{-2}$ & 6/10 & 152 & 21.4 & 7/10 & 328 & 160.6\\
+ & 8 & $10^{-4}$ & 10/10 & 256 & 64.1 & 10/10 & 512 & 610.3\\
+ & 16 & $10^{-2}$ & 10/10 & 160 & 14.9 & 8/10 & 328 & 81.6\\
+ & 16 & $10^{-4}$ & 10/10 & 256 & 42.4 & 10/10 & 512 & 335.0\\
+\midrule
+Gaussian, $h=h_0$ & 8 & $10^{-2}$ & 9/10 & 24 & 5.0 & 9/10 & 32 & 6.4\\
+ & 8 & $10^{-4}$ & 9/10 & 56 & 9.7 & 10/10 & 72 & 13.6\\
+ & 16 & $10^{-2}$ & 10/10 & 32 & 4.6 & 10/10 & 32 & 5.7\\
+ & 16 & $10^{-4}$ & 10/10 & 64 & 5.4 & 9/10 & 80 & 8.2\\
+\midrule
+Gaussian, $h=0.35h_0$ & 8 & $10^{-2}$ & 5/10 & 120 & 17.3 & 2/10 & 152 & 24.6\\
+ & 8 & $10^{-4}$ & 9/10 & 200 & 38.7 & 5/10 & 296 & 112.5\\
+ & 16 & $10^{-2}$ & 10/10 & 128 & 10.2 & 7/10 & 160 & 18.0\\
+ & 16 & $10^{-4}$ & 10/10 & 208 & 25.4 & 8/10 & 304 & 66.2\\
+\bottomrule
+\end{tabular}
+\caption{Recycled IterativeCUR across block sizes and tolerances. Rank and construction time are medians of all ten trials per cell, after each trial's two timing repeats are combined. Pass counts use directly checked output errors. Failed outputs remain in these descriptive medians. The final exact-error audit is excluded from the milliseconds shown.}\label{tab:block-tolerance}
+\end{table}
+
+\fign{spectrum-accuracy}{Returned CUR errors and the optimal SVD Frobenius-error curve for the controlled $512\times768$ matrices at data seed 6220. Each method contributes 20 outputs: two block sizes, two tolerances and five selection seeds. Some points overlap. The optimal curve uses the known singular-value tail; returned errors are evaluated directly.}{fig:rank-accuracy}
+
+\subsection{Independent stopping and its cost}
+The stopping study changes the selection-seed grid and fixes $N=512$, so its selection-sketch result differs from the paired study. Table~\ref{tab:stopping} shows the complete results. Independent nominal validation reduces the false-stop count from 54 to 8. The adjusted policy attains the target in all 320 trials; its largest actual error is $0.6867\epsilon$. This observed success is consistent with the guarantee, but 320 heterogeneous trials do not establish the population failure probability.
+\begin{table}[htbp]\centering
+\begin{tabular}{lrrrr}\toprule
+Stopping rule & $w$ & Verified & False stops & Max. $e/\epsilon$\\\midrule
+Selection sketch &---&266/320&54&1.5131\\
+Independent, nominal &64&312/320&8&1.0589\\
+Independent, adjusted &128&320/320&0&0.6867\\\bottomrule
+\end{tabular}
+\caption{Separate stopping study. Selection follows the same recycled-sketch mechanism; independent Gaussian vectors are used only for the latter two stopping policies.}\label{tab:stopping}
+\end{table}
+
+On the 266 mutually successful adjusted/recycled pairs, the median construction-time ratio is $1.627$ and the median ratio including the error audit is $1.497$. Independent validation adds a matrix sketch and repeated monitor updates; the lower threshold can also require more selected indices. The nominal independent policy has median ratios $1.240$ and $1.203$ on its 264 mutually successful pairs with the recycled rule. The larger successful coverage and additional cost are both part of the outcome.
+\fign{stopping-accuracy}{Empirical cumulative distributions of actual error divided by requested error in the stopping study. The independent nominal rule uses 64 monitor rows; the adjusted rule uses 128. The latter meets all 320 observed targets.}{fig:stopping}
+
+\subsection{Scaling from 1,024 to 8,192 rows}
+The completed scaling study uses $N=1024,2048,4096,8192$, $b=32$, $\epsilon=10^{-3}$, data seed 6220, three selection seeds and two timing repeats. There are 48 trials per method, or 288 executions across all three methods. Controlled matrices have shape $N\times(3N/2)$ with a fixed latent dimension 512. Their spectral sequences use the same definitions as above, with 512 in place of $N$, so approximation difficulty stays fixed as dimensions increase. Gaussian matrices have shape $N\times N$, nested input points and a fixed bandwidth defined on the first 1024 points. This batch uses the original selection-sketch stopping policies, without independent monitors.
+
+All methods meet the target at $N=1024,2048,4096$. At $N=8192$, recycled IterativeCUR misses two seeds on gradual decay and two on the smaller-bandwidth kernel; the fresh-sketch variant misses one gradual-decay seed and one larger-bandwidth kernel seed. The complete counts are therefore 44/48 for recycled, 46/48 for fresh and 48/48 for doubling. All unsuccessful outcomes are false stops, and both timing repeats agree on verification status.
+
+Across the 44 mutually successful doubling/recycled pairs, the median construction-time ratio is $1.968$ with interquartile range $[1.767,2.493]$. Including the direct error audit reduces the median to $1.474$. The fresh/recycled comparison has 42 mutually successful pairs, with median ratios $1.469$ for construction and $1.266$ including the audit. At $N=8192$ on gradual decay, recycled succeeds only for seed 2 while fresh succeeds only for seeds 0 and 1; there is no mutually successful comparison between them at that size and family.
+\fign{scaling-all}{Construction-time scaling across all four families with the original stopping rules. Filled points summarize each method's successful seeds separately; open points retain failed targets. Bars show observed seed ranges. These per-method medians can use different seed sets, unlike the matched comparisons in the text.}{fig:scaling-all}
+
+Table~\ref{tab:scaling-times} reports complete construction times and times including the exact error audit for the Gaussian application. Each row uses the same successful seed set for the two methods. The $h=h_0$ comparison retains all three seeds at every size. At the smaller bandwidth and $N=8192$, only seed 1 qualifies; its large time difference cannot be interpreted as a three-seed summary.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+ & & &\multicolumn{2}{c}{Construction (s)}&\multicolumn{2}{c}{Including audit (s)}\\
+$h/h_0$ & $N$ & Pairs & Recycled & Doubling & Recycled & Doubling\\\midrule
+1 &1024&3/3&0.0104&0.0201&0.0168&0.0281\\
+1 &2048&3/3&0.0265&0.0471&0.0528&0.0723\\
+1 &4096&3/3&0.0815&0.1590&0.1894&0.2741\\
+1 &8192&3/3&0.3191&0.5697&0.8678&1.0456\\\midrule
+0.35&1024&3/3&0.0756&0.2132&0.0990&0.2509\\
+0.35&2048&3/3&0.2463&0.5158&0.3421&0.6453\\
+0.35&4096&3/3&0.7859&1.5058&1.2026&1.9815\\
+0.35&8192&1/3&1.9182&10.4948&3.8070&14.0364\\\bottomrule
+\end{tabular}
+\caption{Gaussian similarity compression at relative tolerance $10^{-3}$. Entries are medians across the indicated mutually successful selection seeds, after taking each seed's median over two timing repeats. Construction includes all trials and internal checks. The last two columns additionally include the blocked direct Frobenius-error audit.}\label{tab:scaling-times}
+\end{table}
+
+The spectral-gap matrix at $N=8192$ provides a comparison at identical output rank: all methods select 64 rows and columns and all three seeds meet the target. Median construction times are 0.401 seconds for recycled, 0.639 for fresh and 0.808 for doubling. Recycled uses one full-matrix sketch, while fresh and doubling each use two, with the latter also increasing sketch width. Median times including the audit are 1.083, 1.328 and 1.494 seconds, respectively. This example connects sketch reuse to measured cost without a difference in output rank.
+
+For the Gaussian application at $N=8192$, $h=h_0$, the recycled factors select 64 or 96 rows and columns. Their storage is 8.03--12.07 MiB, compared with 512 MiB for the dense input. At $h=0.35h_0$, the successful recycled output selects 544 rows and columns and occupies 70.26 MiB. These are output-factor storage measurements; the algorithms retain the dense input during construction. The smaller bandwidth therefore calls for a substantially larger representation at this accuracy in the measured examples.
+
+\subsection{Sharper calibration}\label{sec:calibration-results}
+The calibration comparison repeats the 320 configurations of the adjusted independent stopping study, changing only the scalar threshold from Equation~\eqref{eq:quad} to Equation~\eqref{eq:root}. Inputs, selection and monitor seeds, $w=128$, $T=512$ and $\delta=0.05$ remain fixed. Both thresholds retain the same upper bound of 0.05 on the probability of any false stop within an individual run, under the proposition's assumptions. This is a per-run guarantee, not a simultaneous guarantee for the whole experiment.
+
+All 320 outputs meet the directly checked target. The sharper threshold reduces the number of selected blocks in 45 cases, leaves it unchanged in 275 and increases it in none. It saves 46 blocks in total, with at most two blocks or 16 selected indices saved in any case. The largest actual error is $0.7715\epsilon$, compared with $0.6867\epsilon$ under the earlier adjusted threshold. The new rule therefore uses more of the permitted approximation error while retaining its probability bound.
+
+
+The largest number of affected cases occurs for the smaller-bandwidth Gaussian matrix, while no blocks are saved on the spectral-gap examples. A block can cross both thresholds at once, explaining why the analytical improvement need not alter the selected count. The measured result is a reduction in selection steps for 14.1\% of this grid. These initial step-count results compare separate campaigns. We subsequently timed both unchanged policies together on the same configurations, as described below. The guarantee follows from the bound, while the direct error checks establish the observed accuracy of these outputs.
+\fign{calibration-steps}{Effect of the sharper Gaussian threshold with the monitor width, selection path and per-run probability budget fixed. The chart shows how many of the 320 matched configurations save selection blocks, grouped by matrix family.}{fig:calibration}
+
+\subsection{Paired timing of the two calibrated thresholds}
+A subsequent campaign runs both thresholds on the same 320 configurations at $N=512$. Each configuration has two timing repeats, with the policy order reversed on the second repeat, for 1,280 executions. Every output meets its directly checked error target. All 640 repeat-level pairs agree on the common prefix of the selected row and column sets, and their stopping outcomes match the earlier calibration study. Thus the comparison changes the stopping threshold while preserving the selection mechanism and random inputs.
+
+For each configuration, we take the median of its two construction times under each policy, then form the ratio $T_{\rm quadratic}/T_{\rm Chernoff}$ and the difference $T_{\rm quadratic}-T_{\rm Chernoff}$. Table~\ref{tab:calibration-timing} summarizes these paired quantities across configurations. The 45-case and 275-case groups are defined by whether the sharper rule saves blocks; they are not separately randomized experiments. Interquartile ranges describe variation across configurations, not confidence intervals.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Configurations & Count & Median ratio & Ratio IQR & Median saving (ms)\\\midrule
+All &320&1.010&$[0.935,1.127]$&0.783\\
+Fewer blocks &45&1.112&$[1.062,1.187]$&11.091\\
+Same blocks &275&1.003&$[0.905,1.081]$&0.228\\\bottomrule
+\end{tabular}
+\caption{Same-session paired construction times for quadratic and Chernoff calibration. Ratios above one and positive savings favor Chernoff. Entries summarize per-configuration ratios or differences after collapsing two repeats; they are not ratios or differences of independently aggregated medians. All 320 configurations meet the target under both policies.}\label{tab:calibration-timing}
+\end{table}
+
+The overall median ratio is $1.010$, and it remains $1.010$ when the final exact-error audit is included. To describe timing repeatability, we compute each policy's two-repeat range divided by its two-repeat median. The median of this relative range is $10.65\%$ for quadratic calibration and $10.33\%$ for Chernoff calibration. The roughly one-percent overall shift is small compared with this observed timing variation, so these measurements show no clear overall runtime gain.
+
+The benefit is concentrated in configurations that stop earlier. Their median construction-time ratio is $1.112$, with median paired saving 11.1 milliseconds; including the audit gives a median ratio of $1.116$. The unchanged-step group has median ratio $1.003$. These outcomes support the mechanism that saving a block can reduce work, while showing that the larger threshold has little overall timing effect when most configurations return at the same step. The calibration timing evidence covers $N=512$; it does not establish a runtime effect at larger sizes.
+
+\section{Discussion and conclusion}
+A fixed small sketch can guide a growing CUR approximation and avoid repeated full-matrix sketching. In the small paired experiments, this yields modest median time advantages on mutually successful cases, with substantial variation between matrix families. The completed larger-size study gives a median doubling/recycled construction-time ratio of 1.97 on 44 successful pairs; four recycled outputs miss the target and remain part of the accuracy results. The practical selection-sketch stopping rule sometimes returns before reaching the requested tolerance. Measuring its actual output error is therefore essential to interpreting the timing results.
+
+Independent Gaussian validation separates the stopping decision from adaptive selection. Its adjusted form meets all targets in the completed stopping study and has a probability guarantee under the stated assumptions, while increasing measured construction time. The standard Chernoff exponent permits a larger acceptance threshold with the same monitor and total probability budget. In the matched calibration experiment, it saves selection steps in 45 of 320 cases, with no additional steps and all targets met. In same-session timing, the 45 affected cases have median quadratic/Chernoff construction-time ratio 1.112, while the overall ratio is 1.010. Time benefits are concentrated where a block is avoided; most configurations stop at the same step.
+
+The current measurements use dense matrices, one CPU thread and a limited set of spectra and Gaussian inputs. Output rank, approximation error and construction time are reported separately. The method's low-memory sketch does not make the growing CUR factors fixed-size, and the core recomputation contributes additional work at larger ranks. The size study demonstrates compression and time savings on successful outputs while exposing false stopping at the largest size. The calibration study establishes a modest reduction in selected blocks and a time benefit concentrated in those affected cases. The small overall timing shift is smaller than observed repeat variation and does not establish a general runtime improvement.
+
+\paragraph{Reproducibility and AI assistance.}
+The implementation, input hashes, source hashes, per-run records and analysis scripts accompany the report. The main algorithm and independent-validation construction follow Pritchard et al.; the controls and Chernoff calibration are described explicitly above. OpenAI Codex assisted with implementation, experiment execution, derivations, analysis and writing.
+
+\begin{thebibliography}{9}
+\bibitem{iterativecur} N. Pritchard, T. Park, Y. Nakatsukasa, and P.-G. Martinsson. \emph{IterativeCUR: Large Rank-Adaptive Approximation From a Small Recycled Sketch}. arXiv:2509.21963, 2025; version 2, September 22, 2026. \url{https://arxiv.org/abs/2509.21963v2}.
+\bibitem{iterativecurcode} N. Pritchard and collaborators. \emph{IterativeCUR reference implementation}. MATLAB software. \url{https://github.com/nathanielpritchard/IterativeCUR_code}.
+\bibitem{cur} M. W. Mahoney and P. Drineas. CUR matrix decompositions for improved data analysis. \emph{Proceedings of the National Academy of Sciences}, 106(3):697--702, 2009. \url{https://doi.org/10.1073/pnas.0803205106}.
+\bibitem{gratton} S. Gratton and D. Titley-P\'eloquin. Improved bounds for small-sample estimation. \emph{SIAM Journal on Matrix Analysis and Applications}, 39(2):922--931, 2018. \url{https://doi.org/10.1137/17M1137541}.
+\bibitem{roosta} F. Roosta-Khorasani and U. Ascher. Improved bounds on sample size for implicit matrix trace estimators. \emph{Foundations of Computational Mathematics}, 15:1187--1212, 2015. \url{https://arxiv.org/abs/1308.2475}.
+\end{thebibliography}
+\end{document}

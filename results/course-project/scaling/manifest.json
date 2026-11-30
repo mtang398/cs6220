@@ -1,0 +1,123 @@
+{
+  "status": "complete",
+  "sources": {
+    "configs/course-project-scaling.json": "a66dda58e9ecb1b394b0b648925ba88100fdfbf04a416d64f2287beb79ef7e2e",
+    "scripts/run_course_scaling.py": "ee35ac9cdccb02b172cedab1972ae94c7e7cf97afeb6f4792759d96e66fdfeec",
+    "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+    "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9"
+  },
+  "config": {
+    "version": 1,
+    "sizes": [
+      1024,
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "bandwidth_multipliers": {
+      "broad": 1.0,
+      "narrow": 0.35
+    },
+    "dimension": 3,
+    "data_seed": 6220,
+    "selection_seed": 0,
+    "selector": "fps",
+    "normalized_regularization": 4.8828125e-07,
+    "weak_normalized_regularization": 4.8828125e-09,
+    "weak_sizes": [
+      8192
+    ],
+    "fixed_counts": [
+      128,
+      512
+    ],
+    "fraction_count": 0.125,
+    "repetitions": 2,
+    "rtol": 1e-08,
+    "maxiter": null,
+    "blas_threads": 1,
+    "per_solve_wall_seconds": null,
+    "campaign_wall_seconds": null,
+    "memory_limit_gib": 10,
+    "normalization": "Solve (K + n*mu I) alpha = y; mu is fixed across n. Equivalent normalized kernel system has unknown n*alpha.",
+    "data": "Nested prefixes of 16384 iid N(0,I_3) points; y=sin(X0)+0.5*cos(2*X1)+0.1*X2+0.1*N(0,1). Fixed bandwidth from median pair distance of first 1024 points. No prediction claim or hyperparameter fitting.",
+    "selection_policy": "Primary deduplicated counts {128,512,n/8}; paired methods use identical FPS indices. Weak-regularization sensitivity at n=8192 uses m=512 and m=1024. The m=1024 follow-up was added after both methods at m=512 were slower than direct on the weak narrow kernel.",
+    "timing": "Each solve independently builds K, selects and factors; all original residual verification included. Process launch, independent blocked verification, and offline spectra excluded. Repeat 2 reverses method/count order. One worker at a time.",
+    "failures": "No imposed wall-time or iteration cutoff. Solve to the unchanged residual tolerance; retain numerical failures. Initial capped attempts are archived and rerun without the cutoff.",
+    "aggregation": "Mean of two timings with raw range; only compare successful pairs. Fastest-count summary is selected from measured grid and accompanied by fixed-m curves. Single nested data draw and FPS seed; repeats measure runtime variation only.",
+    "weak_counts": [
+      512,
+      1024
+    ]
+  },
+  "python": "3.13.12",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "blas": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/maosen/.cache/cs6220-project-venv/lib/python3.13/site-packages/numpy.libs/libscipy_openblas64_-4b78795a.so",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/maosen/.cache/cs6220-project-venv/lib/python3.13/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    }
+  ],
+  "elapsed_seconds": 2986.7839331459254,
+  "input_sha256": "c864aa16982b754f576e17ffb4e5d267627292f13817f0af385aa4127a22387c",
+  "scheduled": 168,
+  "active_job": null,
+  "completed": 168,
+  "execution_amendments": [
+    {
+      "reason": "Replace repeated Python interpreter imports with fork-isolated workers; solver, input, timing boundaries and numerical protocol unchanged. Partial unrecorded worker terminated and rescheduled.",
+      "previous_sources": {
+        "configs/course-project-scaling.json": "7972669c55bd1bccdf1263004dbbd829132d37172c240446e7fd12e2f276fda9",
+        "scripts/run_course_scaling.py": "7fb1ff1730f38dff433ace782edcadb832a02c632f80689191e303df3b615565",
+        "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+        "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9"
+      },
+      "completed_records": 11,
+      "elapsed_before_amendment": 97.79271116305608
+    },
+    {
+      "reason": "User rejected arbitrary stopping limits. Remove wall-time, campaign-time and iteration cutoffs; preserve converged measurements, archive capped attempts, rerun affected configurations to the same residual target. Detect floating-point numerical breakdowns explicitly.",
+      "previous_sources": {
+        "configs/course-project-scaling.json": "7972669c55bd1bccdf1263004dbbd829132d37172c240446e7fd12e2f276fda9",
+        "scripts/run_course_scaling.py": "f05a684eed142aa2b9fdf3dc99a8dc628aa172acd11c55467a2ca53e15104d3d",
+        "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+        "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9"
+      },
+      "archived_ids": [
+        "narrow-primary-n16384-cg-m0-r0",
+        "narrow-primary-n16384-schur-m128-r0"
+      ],
+      "unrecorded_interrupted_job": "narrow-primary-n16384-nystrom-m2048-r1",
+      "elapsed_before_amendment": 1191.3450233219191
+    },
+    {
+      "reason": "Observed weak narrow-kernel m=512 mean times exceed direct. Add m=1024 (n/8) for both bandwidths, two paired-method timings each, to test whether more selected structure repays its cost. Eight additional solves; no time or iteration cutoff. Preserve all original measurements.",
+      "previous_sources": {
+        "configs/course-project-scaling.json": "199016de219a67c02fcd849426ee4bfb70617e1bdccdc55808e6c3bcdbf50cd9",
+        "scripts/run_course_scaling.py": "ec04e64943c040709d962fd7d54bc48ab8fc64b2d369509190912ac6e302101b",
+        "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+        "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9"
+      },
+      "completed_records": 160
+    }
+  ],
+  "sources_unchanged": true
+}

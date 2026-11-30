@@ -1,0 +1,28 @@
+{
+  "title": "Partial Elimination versus Nystrom Preconditioning for Kernel Linear Systems",
+  "datasets": {
+    "smooth": "synthetic-n2560-smooth-s0-lambda0.001.npz",
+    "random": "synthetic-n2560-random-s0-lambda0.001.npz",
+    "mixed": "synthetic-n2560-mixed-s0-lambda0.001.npz",
+    "Concrete": "concrete-observed-s0-lambda1e-05.npz",
+    "Airfoil": "airfoil-observed-s0-lambda1e-05.npz"
+  },
+  "regularizations": [0.001, 0.00001],
+  "ranks": [128, 320, 640],
+  "selectors": ["uniform", "fps", "rpcholesky"],
+  "selection_seeds": [0, 1, 2],
+  "repetitions": 2,
+  "methods": ["schur", "nystrom"],
+  "baselines": ["cg", "direct"],
+  "rtol": 1e-8,
+  "maxiter": 2000,
+  "per_solve_wall_seconds": 10,
+  "campaign_wall_seconds": 1200,
+  "blas_threads": 1,
+  "memory_audit_ceiling_mib": 256,
+  "data_seed": 0,
+  "timing": "Each solve independently constructs K and its selection/factor. Common preprocessing is excluded. Solver stopping includes literal original residual verification. Prediction and spectral diagnostics are excluded from timings.",
+  "scope": "Matched selected-column count and column indices; actual memory is reported rather than exactly equalized. All five fixed data splits are development cases. Selection seeds are not independent data splits.",
+  "ordering": "Reverse pair order between repetitions; rotate selector/rank order by case. No parameter selection on unseen test labels.",
+  "spectral_diagnostic": {"n": 256, "ranks": [32, 64, 128], "seed": 0}
+}

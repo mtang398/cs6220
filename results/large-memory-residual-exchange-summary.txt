@@ -1,0 +1,37 @@
+Large-memory original residual-exchange screen
+
+Common 128 MiB algorithm-array ceiling; independent full K construction charged to each solve.
+Original production solve and exchange routines unchanged. Same RPCholesky seed and initial columns.
+4 datasets x 2 regularizations x 3 ranks x 3 methods x 2 repetitions = 144 scheduled records.
+Matched restarts unavailable where capped adaptive runs do not return a full schedule.
+10 second wall cap; 2000 iteration cap; capped rows are not successful timings.
+Single data/selection seed; two timings; exploratory comparison, not all adaptive methods.
+Separate largest-case fixed audit completed; adaptive audit hit its 30-second audit cap. Its observed peak does not certify unexecuted later steps.
+
+Dataset lambda rank | fixed seconds | adaptive seconds | adaptive/fixed
+smooth 0.001 16 | 0.4680277174920775 | 1.1699773719883524 ['converged', 'converged'] | 2.499803597653716
+smooth 0.001 64 | 0.20218798852874897 | 6.4894872959994245 ['converged', 'converged'] | 32.096304746988906
+smooth 0.001 128 | 0.14675929650547914 | None ['wall_cap', 'wall_cap'] | None
+smooth 1e-05 16 | None | None ['not_converged', 'not_converged'] | None
+smooth 1e-05 64 | 1.295929695974337 | None ['wall_cap', 'wall_cap'] | None
+smooth 1e-05 128 | 0.5739283454895485 | None ['wall_cap', 'wall_cap'] | None
+mixed 0.001 16 | 0.4106362870079465 | 0.9764210124849342 ['converged', 'converged'] | 2.3778244723560897
+mixed 0.001 64 | 0.16029609949328005 | 3.206217805010965 ['converged', 'converged'] | 20.001845429466464
+mixed 0.001 128 | 0.15643547050422058 | None ['wall_cap', 'wall_cap'] | None
+mixed 1e-05 16 | 2.627817787521053 | None ['not_converged', 'not_converged'] | None
+mixed 1e-05 64 | 0.9937401960196439 | None ['wall_cap', 'wall_cap'] | None
+mixed 1e-05 128 | 0.6321971174911596 | None ['wall_cap', 'wall_cap'] | None
+Concrete 0.001 16 | 0.07204025198007002 | 0.2867615709837992 ['converged', 'converged'] | 3.980574235958141
+Concrete 0.001 64 | 0.040724919497733936 | 0.12859673850471154 ['converged', 'converged'] | 3.157691656379261
+Concrete 0.001 128 | 0.033523936523124576 | 0.08318923049955629 ['converged', 'converged'] | 2.4814875318169434
+Concrete 1e-05 16 | None | None ['not_converged', 'not_converged'] | None
+Concrete 1e-05 64 | 0.19664798548910767 | None ['wall_cap', 'wall_cap'] | None
+Concrete 1e-05 128 | 0.0968870279903058 | None ['wall_cap', 'wall_cap'] | None
+Airfoil 0.001 16 | 0.09988100247574039 | 0.34249788150191307 ['converged', 'converged'] | 3.4290593107042624
+Airfoil 0.001 64 | 0.03921894248924218 | 1.778346783015877 ['converged', 'converged'] | 45.34407789051631
+Airfoil 0.001 128 | 0.044674292497802526 | 0.044825794495409355 ['converged', 'converged'] | 1.0033912567863112
+Airfoil 1e-05 16 | 0.6161998905008659 | None ['not_converged', 'not_converged'] | None
+Airfoil 1e-05 64 | 0.14183833295828663 | None ['wall_cap', 'wall_cap'] | None
+Airfoil 1e-05 128 | 0.06884806349989958 | None ['wall_cap', 'wall_cap'] | None
+
+Findings: All 9 completed configurations with actual exchanges lose to same-rank uninterrupted fixed PCG. The tenth completed configuration converges before its first exchange and is approximately tied. Ten configurations hit the adaptive wall cap in both repeats; four reach 2000 iterations without convergence. No result here establishes failure of other adaptive rules.

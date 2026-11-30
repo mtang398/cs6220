@@ -1,0 +1,244 @@
+{
+  "status": "complete",
+  "sources": {
+    "scripts/run_course_project.py": "6c9c32c975d45d60077829ccbcc5af67dcf7c6f6c985f134ed81c7f0345a8370",
+    "src/nystrom_project/course_project.py": "ebcbaf017b397df0beca5a229cc70bf52ab34729ad1d6ba2a6b9b67771e04c64",
+    "src/nystrom_project/preconditioners.py": "86da13326a40c7f8c2aefdce86bfc8c655abd3ee4da76dcc8c511e2f413527a9",
+    "configs/course-project.json": "beb56cce4d6757dc0eb6329f83357096c0e4bdba1e9b41ea80c23fff48635088"
+  },
+  "config": {
+    "title": "Partial Elimination versus Nystrom Preconditioning for Kernel Linear Systems",
+    "datasets": {
+      "smooth": "synthetic-n2560-smooth-s0-lambda0.001.npz",
+      "random": "synthetic-n2560-random-s0-lambda0.001.npz",
+      "mixed": "synthetic-n2560-mixed-s0-lambda0.001.npz",
+      "Concrete": "concrete-observed-s0-lambda1e-05.npz",
+      "Airfoil": "airfoil-observed-s0-lambda1e-05.npz"
+    },
+    "regularizations": [
+      0.001,
+      1e-05
+    ],
+    "ranks": [
+      128,
+      320,
+      640
+    ],
+    "selectors": [
+      "uniform",
+      "fps",
+      "rpcholesky"
+    ],
+    "selection_seeds": [
+      0,
+      1,
+      2
+    ],
+    "repetitions": 2,
+    "methods": [
+      "schur",
+      "nystrom"
+    ],
+    "baselines": [
+      "cg",
+      "direct"
+    ],
+    "rtol": 1e-08,
+    "maxiter": 2000,
+    "per_solve_wall_seconds": 10,
+    "campaign_wall_seconds": 1200,
+    "blas_threads": 1,
+    "memory_audit_ceiling_mib": 256,
+    "data_seed": 0,
+    "timing": "Each solve independently constructs K and its selection/factor. Common preprocessing is excluded. Solver stopping includes literal original residual verification. Prediction and spectral diagnostics are excluded from timings.",
+    "scope": "Matched selected-column count and column indices; actual memory is reported rather than exactly equalized. All five fixed data splits are development cases. Selection seeds are not independent data splits.",
+    "ordering": "Reverse pair order between repetitions; rotate selector/rank order by case. No parameter selection on unseen test labels.",
+    "spectral_diagnostic": {
+      "n": 256,
+      "ranks": [
+        32,
+        64,
+        128
+      ],
+      "seed": 0
+    }
+  },
+  "python": "3.13.12",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "blas": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 20,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/maosen/.cache/cs6220-project-venv/lib/python3.13/site-packages/numpy.libs/libscipy_openblas64_-4b78795a.so",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 20,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/maosen/.cache/cs6220-project-venv/lib/python3.13/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    }
+  ],
+  "data": {
+    "smooth": {
+      "path": "data/prepared/synthetic-n2560-smooth-s0-lambda0.001.npz",
+      "sha256": "676f9da834cedf877d894b3baaa4cf5a40bcdf5a84c0c4e3cc94acb8088cef15",
+      "n": 2048,
+      "n_test": 512,
+      "features": 8,
+      "bandwidth": 4.063893516571165,
+      "preprocessing": {
+        "dataset": "synthetic",
+        "seed": 0,
+        "target": "smooth",
+        "regularization": 0.001,
+        "synthetic_n": 2560,
+        "n_train": 2048,
+        "n_test": 512,
+        "bandwidth": 4.063893516571165,
+        "train_fraction": 0.8,
+        "preprocessing_seconds": 0.06107386801159009,
+        "reference_preparation_seconds": 0.2206634110189043,
+        "reference_solve_seconds": 0.20905779401073232,
+        "reference_relative_residual": 2.7271225595755406e-12,
+        "dataset_sha256": "929fe818173210af564cb51981e6a997d2eea20c9f5112dc38c37b424bdf4fe0",
+        "train_indices_sha256": "083560c5e595709120a5d0f276e128a5727ac30f38017f73f9f564103219e650"
+      }
+    },
+    "random": {
+      "path": "data/prepared/synthetic-n2560-random-s0-lambda0.001.npz",
+      "sha256": "d57f4bf47494e33f8714c7d9ce2e01420cb2f972a5fe7f904964f1b28b8885a4",
+      "n": 2048,
+      "n_test": 512,
+      "features": 8,
+      "bandwidth": 4.063893516571165,
+      "preprocessing": {
+        "dataset": "synthetic",
+        "seed": 0,
+        "target": "random",
+        "regularization": 0.001,
+        "synthetic_n": 2560,
+        "n_train": 2048,
+        "n_test": 512,
+        "bandwidth": 4.063893516571165,
+        "train_fraction": 0.8,
+        "preprocessing_seconds": 0.04692488900036551,
+        "reference_preparation_seconds": 0.2490830069873482,
+        "reference_solve_seconds": 0.23259619899909012,
+        "reference_relative_residual": 3.205182931922084e-11,
+        "dataset_sha256": "62f385f487b77db35be07aac6e0d1fadf6c5341e66b81fbc9c0ea4ed150d5118",
+        "train_indices_sha256": "083560c5e595709120a5d0f276e128a5727ac30f38017f73f9f564103219e650"
+      }
+    },
+    "mixed": {
+      "path": "data/prepared/synthetic-n2560-mixed-s0-lambda0.001.npz",
+      "sha256": "ea120c02fbb76efc56bcc4ec373daa6356dc26f847dc5bd26b716bd7ddc8cd56",
+      "n": 2048,
+      "n_test": 512,
+      "features": 8,
+      "bandwidth": 4.063893516571165,
+      "preprocessing": {
+        "dataset": "synthetic",
+        "seed": 0,
+        "target": "mixed",
+        "regularization": 0.001,
+        "synthetic_n": 2560,
+        "n_train": 2048,
+        "n_test": 512,
+        "bandwidth": 4.063893516571165,
+        "train_fraction": 0.8,
+        "preprocessing_seconds": 1.4830816139874514,
+        "reference_preparation_seconds": 0.16189775301609188,
+        "reference_solve_seconds": 0.15123218699591234,
+        "reference_relative_residual": 1.4273415270007754e-11,
+        "dataset_sha256": "0e0997da03eb0012401f9aeff0da49237c8b2439277bf02ce38ac87c5bc8ec01",
+        "train_indices_sha256": "083560c5e595709120a5d0f276e128a5727ac30f38017f73f9f564103219e650",
+        "target_construction": {
+          "type": "mixture of training-kernel eigenspaces",
+          "descending_zero_based_bands": [
+            [
+              1,
+              9
+            ],
+            [
+              256,
+              264
+            ]
+          ],
+          "band_interval": "half-open",
+          "equal_training_squared_norm": true,
+          "zero_training_mean_per_component": true,
+          "coefficient_seed": [
+            0,
+            6220,
+            17
+          ],
+          "test_targets": "kernel eigenfunction extension from training inputs",
+          "offline_eigendecomposition": true,
+          "eigenvectors_available_to_solver": false
+        }
+      }
+    },
+    "Concrete": {
+      "path": "data/prepared/concrete-observed-s0-lambda1e-05.npz",
+      "sha256": "7de934164c5b2a9af1b17d28822a02b5d644b87206af93e5fae8cab6962f21fb",
+      "n": 824,
+      "n_test": 206,
+      "features": 8,
+      "bandwidth": 3.6867748350769736,
+      "preprocessing": {
+        "dataset": "concrete",
+        "seed": 0,
+        "target": "observed",
+        "regularization": 1e-05,
+        "synthetic_n": null,
+        "n_train": 824,
+        "n_test": 206,
+        "bandwidth": 3.6867748350769736,
+        "train_fraction": 0.8,
+        "preprocessing_seconds": 0.09524700199835934,
+        "reference_preparation_seconds": 0.030915607989300042,
+        "reference_solve_seconds": 0.02946709599927999,
+        "reference_relative_residual": 1.6244200388195634e-10,
+        "dataset_sha256": "8b9a7af0366e0f437ad04cfba6bb729ec0c3ea76fa780ff3d3f4d057356b6af6",
+        "train_indices_sha256": "89c8f9d071683d785dd69e8f923ee4feb6f23ecdad490f7c367b43b805296727"
+      }
+    },
+    "Airfoil": {
+      "path": "data/prepared/airfoil-observed-s0-lambda1e-05.npz",
+      "sha256": "071d02dbe89ec770d981695572fd9a4695b2cc58370aa1bf733f3f7909a80d0a",
+      "n": 1202,
+      "n_test": 301,
+      "features": 5,
+      "bandwidth": 2.8542874134168805,
+      "preprocessing": {
+        "dataset": "airfoil",
+        "seed": 0,
+        "target": "observed",
+        "regularization": 1e-05,
+        "synthetic_n": null,
+        "n_train": 1202,
+        "n_test": 301,
+        "bandwidth": 2.8542874134168805,
+        "train_fraction": 0.8,
+        "preprocessing_seconds": 0.05292246499448083,
+        "reference_preparation_seconds": 0.04619669902604073,
+        "reference_solve_seconds": 0.04315143701387569,
+        "reference_relative_residual": 5.087232772533148e-10,
+        "dataset_sha256": "11fab2c660f61031935f9995d27929df39a175d3551271b397c8aa254b19b6b6",
+        "train_indices_sha256": "7902aca2d28fad7da0f931b73467102fa40a2fc9dcc9c1a9f0da6e1c8bd974c6"
+      }
+    }
+  },
+  "command_elapsed_seconds": 346.838470674993,
+  "sources_unchanged": true
+}

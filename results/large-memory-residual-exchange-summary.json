@@ -1,0 +1,1295 @@
+{
+  "source": "large-memory-residual-exchange.json",
+  "source_sha256": "ba27744a91a2ae166dbb3e25204090b493d5c50cbd099580565a24bcf92bbdc5",
+  "elapsed_wall_seconds": 357.2973108179867,
+  "status_counts": {
+    "residual_exchange": {
+      "converged": 20,
+      "wall_cap": 20,
+      "not_converged": 8
+    },
+    "fixed": {
+      "converged": 44,
+      "not_converged": 4
+    },
+    "matched_restart": {
+      "converged": 20,
+      "unavailable_schedule": 20,
+      "not_converged": 8
+    }
+  },
+  "comparisons": [
+    {
+      "dataset": "smooth",
+      "regularization": 0.001,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            608,
+            608
+          ],
+          "mean_total_seconds": 1.1699773719883524,
+          "accepted_exchanges": [
+            80,
+            80
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            279,
+            279
+          ],
+          "mean_total_seconds": 0.4680277174920775,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            535,
+            535
+          ],
+          "mean_total_seconds": 0.9623030335351359,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 2.499803597653716
+    },
+    {
+      "dataset": "smooth",
+      "regularization": 0.001,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            115,
+            115
+          ],
+          "mean_total_seconds": 6.4894872959994245,
+          "accepted_exchanges": [
+            19,
+            19
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            81,
+            81
+          ],
+          "mean_total_seconds": 0.20218798852874897,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            114,
+            114
+          ],
+          "mean_total_seconds": 0.2729492195066996,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 32.096304746988906
+    },
+    {
+      "dataset": "smooth",
+      "regularization": 0.001,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            34,
+            34
+          ],
+          "mean_total_seconds": 0.14675929650547914,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "smooth",
+      "regularization": 1e-05,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            199,
+            199
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "smooth",
+      "regularization": 1e-05,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            719,
+            719
+          ],
+          "mean_total_seconds": 1.295929695974337,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "smooth",
+      "regularization": 1e-05,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            286,
+            286
+          ],
+          "mean_total_seconds": 0.5739283454895485,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 0.001,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            555,
+            555
+          ],
+          "mean_total_seconds": 0.9764210124849342,
+          "accepted_exchanges": [
+            55,
+            55
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            229,
+            229
+          ],
+          "mean_total_seconds": 0.4106362870079465,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            457,
+            457
+          ],
+          "mean_total_seconds": 0.7413763729855418,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 2.3778244723560897
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 0.001,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            107,
+            107
+          ],
+          "mean_total_seconds": 3.206217805010965,
+          "accepted_exchanges": [
+            19,
+            19
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            73,
+            73
+          ],
+          "mean_total_seconds": 0.16029609949328005,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            100,
+            100
+          ],
+          "mean_total_seconds": 0.23843565850984305,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 20.001845429466464
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 0.001,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            34,
+            34
+          ],
+          "mean_total_seconds": 0.15643547050422058,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 1e-05,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            41,
+            41
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            1582,
+            1582
+          ],
+          "mean_total_seconds": 2.627817787521053,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 1e-05,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            543,
+            543
+          ],
+          "mean_total_seconds": 0.9937401960196439,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "mixed",
+      "regularization": 1e-05,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            258,
+            258
+          ],
+          "mean_total_seconds": 0.6321971174911596,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 0.001,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            836,
+            836
+          ],
+          "mean_total_seconds": 0.2867615709837992,
+          "accepted_exchanges": [
+            100,
+            100
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            292,
+            292
+          ],
+          "mean_total_seconds": 0.07204025198007002,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            542,
+            542
+          ],
+          "mean_total_seconds": 0.1182948499917984,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 3.980574235958141
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 0.001,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            133,
+            133
+          ],
+          "mean_total_seconds": 0.12859673850471154,
+          "accepted_exchanges": [
+            24,
+            24
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            88,
+            88
+          ],
+          "mean_total_seconds": 0.040724919497733936,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            128,
+            128
+          ],
+          "mean_total_seconds": 0.04274969399557449,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 3.157691656379261
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 0.001,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            38,
+            38
+          ],
+          "mean_total_seconds": 0.08318923049955629,
+          "accepted_exchanges": [
+            4,
+            4
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            34,
+            34
+          ],
+          "mean_total_seconds": 0.033523936523124576,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            38,
+            38
+          ],
+          "mean_total_seconds": 0.03404915050487034,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 2.4814875318169434
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 1e-05,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            207,
+            207
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 1e-05,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            780,
+            780
+          ],
+          "mean_total_seconds": 0.19664798548910767,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Concrete",
+      "regularization": 1e-05,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            283,
+            283
+          ],
+          "mean_total_seconds": 0.0968870279903058,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 0.001,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            489,
+            489
+          ],
+          "mean_total_seconds": 0.34249788150191307,
+          "accepted_exchanges": [
+            59,
+            59
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            204,
+            204
+          ],
+          "mean_total_seconds": 0.09988100247574039,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            404,
+            404
+          ],
+          "mean_total_seconds": 0.2942296449909918,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 3.4290593107042624
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 0.001,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            45,
+            45
+          ],
+          "mean_total_seconds": 1.778346783015877,
+          "accepted_exchanges": [
+            8,
+            8
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            37,
+            37
+          ],
+          "mean_total_seconds": 0.03921894248924218,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            43,
+            43
+          ],
+          "mean_total_seconds": 0.0432367249741219,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 45.34407789051631
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 0.001,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            10,
+            10
+          ],
+          "mean_total_seconds": 0.044825794495409355,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            10,
+            10
+          ],
+          "mean_total_seconds": 0.044674292497802526,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            10,
+            10
+          ],
+          "mean_total_seconds": 0.05085876153316349,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": 1.0033912567863112
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 1e-05,
+      "rank": 16,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            194,
+            194
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            1656,
+            1656
+          ],
+          "mean_total_seconds": 0.6161998905008659,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "not_converged",
+            "not_converged"
+          ],
+          "iterations": [
+            2000,
+            2000
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 1e-05,
+      "rank": 64,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            284,
+            284
+          ],
+          "mean_total_seconds": 0.14183833295828663,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    },
+    {
+      "dataset": "Airfoil",
+      "regularization": 1e-05,
+      "rank": 128,
+      "methods": {
+        "residual_exchange": {
+          "statuses": [
+            "wall_cap",
+            "wall_cap"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        },
+        "fixed": {
+          "statuses": [
+            "converged",
+            "converged"
+          ],
+          "iterations": [
+            59,
+            59
+          ],
+          "mean_total_seconds": 0.06884806349989958,
+          "accepted_exchanges": [
+            0,
+            0
+          ]
+        },
+        "matched_restart": {
+          "statuses": [
+            "unavailable_schedule",
+            "unavailable_schedule"
+          ],
+          "iterations": [
+            null,
+            null
+          ],
+          "mean_total_seconds": null,
+          "accepted_exchanges": [
+            null,
+            null
+          ]
+        }
+      },
+      "adaptive_over_fixed_time": null
+    }
+  ]
+}

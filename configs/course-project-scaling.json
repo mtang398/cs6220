@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "sizes": [
+    1024,
+    2048,
+    4096,
+    8192,
+    16384
+  ],
+  "bandwidth_multipliers": {
+    "broad": 1.0,
+    "narrow": 0.35
+  },
+  "dimension": 3,
+  "data_seed": 6220,
+  "selection_seed": 0,
+  "selector": "fps",
+  "normalized_regularization": 4.8828125e-07,
+  "weak_normalized_regularization": 4.8828125e-09,
+  "weak_sizes": [
+    8192
+  ],
+  "fixed_counts": [
+    128,
+    512
+  ],
+  "fraction_count": 0.125,
+  "repetitions": 2,
+  "rtol": 1e-08,
+  "maxiter": null,
+  "blas_threads": 1,
+  "per_solve_wall_seconds": null,
+  "campaign_wall_seconds": null,
+  "memory_limit_gib": 10,
+  "normalization": "Solve (K + n*mu I) alpha = y; mu is fixed across n. Equivalent normalized kernel system has unknown n*alpha.",
+  "data": "Nested prefixes of 16384 iid N(0,I_3) points; y=sin(X0)+0.5*cos(2*X1)+0.1*X2+0.1*N(0,1). Fixed bandwidth from median pair distance of first 1024 points. No prediction claim or hyperparameter fitting.",
+  "selection_policy": "Primary deduplicated counts {128,512,n/8}; paired methods use identical FPS indices. Weak-regularization sensitivity at n=8192 uses m=512 and m=1024. The m=1024 follow-up was added after both methods at m=512 were slower than direct on the weak narrow kernel.",
+  "timing": "Each solve independently builds K, selects and factors; all original residual verification included. Process launch, independent blocked verification, and offline spectra excluded. Repeat 2 reverses method/count order. One worker at a time.",
+  "failures": "No imposed wall-time or iteration cutoff. Solve to the unchanged residual tolerance; retain numerical failures. Initial capped attempts are archived and rerun without the cutoff.",
+  "aggregation": "Mean of two timings with raw range; only compare successful pairs. Fastest-count summary is selected from measured grid and accompanied by fixed-m curves. Single nested data draw and FPS seed; repeats measure runtime variation only.",
+  "weak_counts": [
+    512,
+    1024
+  ]
+}

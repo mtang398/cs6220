@@ -1,0 +1,375 @@
+{
+  "objective": "Exploiting Low-Rank Structure in Kernel Linear Solves",
+  "phase": "motivation_draft_integrated",
+  "constraints": [
+    "FP64 standard numerical libraries",
+    "no residual adaptation or mixed precision in main study",
+    "shared column selections and kernel evaluation",
+    "setup-inclusive time and original residual <=1e-8",
+    "retain all outcomes"
+  ],
+  "acceptance": [
+    "correctness tests pass",
+    "declared experiment matrix complete with failures reported",
+    "spectral and cost interpretation supported",
+    "report and slides PDFs built and inspected",
+    "reproduction instructions and source/data provenance recorded"
+  ],
+  "experiment_allowance_seconds": 1200,
+  "next_action": "Audit the revised Schur-first slide narrative, especially the motivation and its closure in results, without expanding the deck.",
+  "deliverables": [
+    "docs/course-project-report.pdf",
+    "docs/course-project-slides.pdf",
+    "results/course-project/summary.json",
+    "README.md"
+  ],
+  "experiment_elapsed_seconds": 346.8,
+  "experiment_records": 1120,
+  "experiment_completed": true,
+  "tests": "53 tests and 29 subtests passed",
+  "acceptance_verified": false,
+  "report_pages": 20,
+  "main_slides": 9,
+  "backup_slides": 0,
+  "verification": "docs/course-project-verification.txt",
+  "presentation_constraints": [
+    "7-minute delivery, approximately 10-minute preparation",
+    "Evaluate project substance before presentation changes",
+    "Remove defensive language and internal dialogue",
+    "Every slide counts toward the seven-minute presentation; no backup or appendix pages",
+    "Establish an audience-relevant question using course requirements and actual evidence before authoring",
+    "Bandwidth and matrix/spectral differences must be explained before comparing performance",
+    "Retain n and m variation in the presentation",
+    "Slides must explain the argument without speaker notes and without large text blocks",
+    "Apply clarity and visual standards throughout the artifacts, not only to individually flagged examples"
+  ],
+  "presentation_review": {
+    "project_question": "When does low-rank structure make an accurate kernel solve faster?",
+    "judgment": "Current draft under scientific-flow and contribution review after course-content audit; no acceptance decision.",
+    "evidence_used": [
+      "course project and presentation requirements",
+      "1120 selection-study solves",
+      "168 completed scaling solves",
+      "retained spectral and accuracy diagnostics"
+    ],
+    "repairs": [
+      "Expose the connection between selected points, remaining spectrum and convergence",
+      "Explain the crossover using measured setup and solve components",
+      "Preserve original experiment; do not infer asymptotic superiority from timings",
+      "Keep curriculum justification and research-process dialogue out of presentation"
+    ],
+    "new_solver_runs": 0
+  },
+  "presentation_question": "When does low-rank structure make an accurate kernel solve faster?",
+  "supplementary_diagnostics": "results/course-project/matrix-diagnostics.json",
+  "supplementary_diagnostic_records": 18,
+  "new_matrix_figure_assets": 8,
+  "visual_review": "Seven new vector/PDF scientific figures; eight slide pages and sixteen report pages rendered and inspected. Detailed inspection of the m sweep, cost components and matrix diagrams. Corrected clipped m labels and layout overflow.",
+  "project_fit_assessment": {
+    "judgment": "Reopened after course-content audit; prior suitability judgment is not current acceptance evidence.",
+    "scientific_value": "Distinguish matrix approximation accuracy, original-system solution accuracy and complete computational cost; interpret the residual matrices rather than only compare runtimes.",
+    "implementation": "Validated selected-column Nystrom-PCG and partial elimination/Schur-CG",
+    "application": "Regularized kernel linear systems in kernel ridge regression",
+    "theory": "Inverse-error amplification, SPD Schur complement and residual-relative-to-regularization bounds",
+    "evidence": "1120 selection-study solves, 168 completed scaling solves, retained spectral and accuracy diagnostics; application, implementation and theory requirements checked against supplied course instructions",
+    "literature_role": "Established sketch-and-solve versus preconditioning distinction from FTU 2023; own data illustrate it, no discovery claim.",
+    "pending": "Assess the empirical question and demonstrated findings beyond presentation of course-covered constructions; exact method coverage remains unresolved."
+  },
+  "accuracy_recovery_diagnostic": "results/course-project/presentation-answers.json",
+  "resolution_review": {
+    "importance": "A practical decision for accurate kernel linear solves: how to exploit low-rank structure without treating matrix approximation error as a solution-accuracy guarantee.",
+    "interest": "Connect inverse sensitivity, residual matrices, selection, convergence and complete cost; the useful solver can differ from the one needing fewer iterations.",
+    "answered": [
+      "Verified original-system accuracy using both methods in the study",
+      "Closed the opening example with matched residual trajectories and coefficient errors",
+      "Explained selection-dependent convergence through remaining matrices and spectra",
+      "Compared complete times with plain CG and direct Cholesky, including measured rank choices",
+      "Measured complete-time advantages and rank/regularization sensitivity through n=16384 on two controlled Gaussian kernels"
+    ],
+    "remaining": [
+      "Predicting solver and selected count before measuring a sweep",
+      "Sizes beyond 16384, large real datasets and other hardware",
+      "Amortized multiple-right-hand-side costs"
+    ],
+    "claim_scope": "Explanatory implementation and measured comparison of established algorithms; no automatic rank-selection policy or universal fastest-solver claim."
+  },
+  "presenter_revision": {
+    "status": "superseded_review_not_accepted",
+    "main_slides": 8,
+    "backup_slides": 0,
+    "planned_content_seconds": 400,
+    "reserve_seconds": 20,
+    "timing_status": "rehearsal target; not human timed",
+    "changes": [
+      "Replaced result-first compression with a dependency-ordered explanation",
+      "Gave bandwidth and spectrum separate explanatory pages before methods/results",
+      "Redrew matrix products and elimination as labeled dimension diagrams",
+      "Rebuilt n/m figures with common scales, visible labels and consistent method colors",
+      "Restored full m sweep with aligned iteration-count and total-runtime panels",
+      "Used a component-cost figure and a compact method table to explain the m comparison",
+      "Moved spectrum interpretation before method theory in the report and added actual Schur residual matrices",
+      "Added the retained 1024-point condition-number/CG-count contrast to the report",
+      "Reviewed each slide for definitions, a visible conclusion and necessary connection to the next page"
+    ],
+    "validation": "Eight-page slide PDF and sixteen-page report compiled and rendered; all pages visually inspected. All n/m values and component totals checked against retained measurements. Timing is an estimate pending a human rehearsal.",
+    "superseded_by": "latest_presentation_revision"
+  },
+  "scaling_study": {
+    "config": "configs/course-project-scaling.json",
+    "results": "results/course-project/scaling",
+    "status": "complete",
+    "scope": "Two controlled 3D Gaussian inputs distinguished by bandwidth, nested sizes, fixed and fractional counts, normalized regularization, weak-regularization sensitivity; two timing repeats, one BLAS thread",
+    "campaign_wall_seconds": null,
+    "stopping": "User-directed: no artificial wall-time or iteration cutoff; unchanged accuracy target and explicit numerical-failure diagnosis",
+    "records": 168,
+    "converged": 168,
+    "elapsed_seconds": 2986.7839331459254,
+    "largest_n": 16384,
+    "comparison_policy": "Compare actual setup-inclusive completion times only for solves reaching the target residual. If an iteration limit is reached without attaining accuracy, record not_converged, achieved residual, iterations and elapsed time; exclude it from successful-solve speedups.",
+    "max_independent_relative_residual": 4.991900808826446e-09,
+    "max_coefficient_error": 2.0106970678019672e-08,
+    "per_solve_wall_seconds": null,
+    "maxiter": null
+  },
+  "comparison_policy": "Compare actual setup-inclusive completion times only for solves reaching the target residual. If an iteration limit is reached without attaining accuracy, record not_converged, achieved residual, iterations and elapsed time; exclude it from successful-solve speedups.",
+  "story_revision": {
+    "status": "superseded_review_not_accepted",
+    "requirements": [
+      "Substantive implementation/application/theory course fit",
+      "No curriculum-alignment section in slides",
+      "Audience problem: faster accurate dense kernel solves",
+      "No same-selection-as-motivation framing",
+      "Affirmative scientific explanation without research-process dialogue",
+      "Matrix-centered diagrams and observed-data figures",
+      "7-minute main presentation and separate approximately 10-minute script",
+      "Actual setup-inclusive completion times; explicit accuracy failures",
+      "Preserve adverse cases, measured-grid versus fixed-count distinction, dense-memory scope"
+    ],
+    "main_sequence": [
+      "Application and computational cost",
+      "Bandwidth, similarity curves and kernel matrices",
+      "Eigenvalue decay and regularization",
+      "Nyström construction and original-system preconditioning",
+      "Schur elimination and the residual-relative-to-regularization bound",
+      "All five problem sizes at fixed m",
+      "All three column counts: iterations and total runtime for both bandwidths",
+      "Setup cost explains the runtime difference"
+    ],
+    "changes": [
+      "Replaced result-first compression with a dependency-ordered explanation",
+      "Gave bandwidth and spectrum separate explanatory pages before methods/results",
+      "Redrew matrix products and elimination as labeled dimension diagrams",
+      "Rebuilt n/m figures with common scales, visible labels and consistent method colors",
+      "Restored full m sweep with aligned iteration-count and total-runtime panels",
+      "Used a component-cost figure and a compact method table to explain the m comparison",
+      "Moved spectrum interpretation before method theory in the report and added actual Schur residual matrices",
+      "Added the retained 1024-point condition-number/CG-count contrast to the report",
+      "Reviewed each slide for definitions, a visible conclusion and necessary connection to the next page"
+    ],
+    "review": "Internal claim/evidence, course-fit, narrative and visual alignment; no independent reviewer or new solver experiments",
+    "validation": "Internal content review against course requirements and existing evidence, sentence review, numerical consistency checks and PDF inspection. Presentation pacing is a rehearsal target, not a timed human delivery.",
+    "superseded_by": "latest_presentation_revision"
+  },
+  "writing_interest_audit": {
+    "status": "superseded_review_not_accepted",
+    "judgment": "The implemented numerical investigation connects the growing cost of accurate kernel solves to partial elimination, low-rank preconditioning and measured setup/iteration cost. The working presentation question is an authoring recommendation based on the existing evidence.",
+    "repairs": [
+      "Replaced result-first compression with a dependency-ordered explanation",
+      "Gave bandwidth and spectrum separate explanatory pages before methods/results",
+      "Redrew matrix products and elimination as labeled dimension diagrams",
+      "Rebuilt n/m figures with common scales, visible labels and consistent method colors",
+      "Restored full m sweep with aligned iteration-count and total-runtime panels",
+      "Used a component-cost figure and a compact method table to explain the m comparison",
+      "Moved spectrum interpretation before method theory in the report and added actual Schur residual matrices",
+      "Added the retained 1024-point condition-number/CG-count contrast to the report",
+      "Reviewed each slide for definitions, a visible conclusion and necessary connection to the next page"
+    ],
+    "validation": "Reviewed actual sentence and page dependencies, scientific terminology, diagram labels, and relevant retained evidence. Punctuation checker gave advisory semicolon-density matches; protocol/math punctuation was retained after contextual inspection.",
+    "changes": [
+      "Replaced result-first compression with a dependency-ordered explanation",
+      "Gave bandwidth and spectrum separate explanatory pages before methods/results",
+      "Redrew matrix products and elimination as labeled dimension diagrams",
+      "Rebuilt n/m figures with common scales, visible labels and consistent method colors",
+      "Restored full m sweep with aligned iteration-count and total-runtime panels",
+      "Used a component-cost figure and a compact method table to explain the m comparison",
+      "Moved spectrum interpretation before method theory in the report and added actual Schur residual matrices",
+      "Added the retained 1024-point condition-number/CG-count contrast to the report",
+      "Reviewed each slide for definitions, a visible conclusion and necessary connection to the next page"
+    ],
+    "superseded_by": "latest_presentation_revision"
+  },
+  "current_revision": {
+    "date": "2026-11-30",
+    "question_status": "Authoring judgment derived from course requirements and retained evidence",
+    "new_solver_runs": 0,
+    "raw_evidence_unchanged": true,
+    "main_slides": 8,
+    "backup_slides": 0,
+    "report_pages": 16,
+    "visual_assets": "results/course-project/explanation-figures.json",
+    "previews": "results/course-project/build/review/",
+    "table_check": "All four main-slide rows verified against existing timing means",
+    "build": "No overfull boxes or unresolved references"
+  },
+  "course_requirements_review": {
+    "sources": [
+      "../ccfa-workfiles/planning/cs6220-proposal/cache/assignments_project.md",
+      "../ccfa-workfiles/planning/cs6220-proposal/cache/assignments_project-presentation.md"
+    ],
+    "project": "Implementation and validation, application formulation or examples, and understanding and interpretation of relevant theory must all be present. Their balance can vary.",
+    "presentation": "Poster-blitz-style brief overview with a few relevant or interesting implementation, application or theory points.",
+    "assessment": "The project investigates how data-sparse structure affects accurate dense kernel solves: KRR supplies the application; implemented selected-column preconditioning and partial elimination supply the algorithms; inverse sensitivity and Schur conditioning explain behavior; completed measurements examine accuracy and computational scaling.",
+    "question": "When does low-rank structure make an accurate kernel solve faster?",
+    "evidence_answer": "Both methods recover accurate coefficients on the approximation diagnostic and outperform Cholesky at the larger measured sizes; increased selected-column count can raise total runtime through setup cost.",
+    "unresolved": "Predicting the best method and column count on an unseen matrix has not been established."
+  },
+  "latest_presentation_revision": {
+    "slides": 9,
+    "report_pages": 17,
+    "original_figures_restored": true,
+    "redesigned_figure": "results/course-project/comparison-sizes.pdf",
+    "flow": "cost, approximation sensitivity, Nystrom factor, implicit Schur elimination, kernel bandwidth, remaining spectrum, n comparison, m comparison, setup and solve explanation",
+    "planned_seconds": 390,
+    "reserve_seconds": 30,
+    "human_rehearsal_measured": false,
+    "new_solver_runs": 0,
+    "visual_and_sentence_review": "Final PDFs inspected; source and included report prose reviewed; ratio and actual-time table checks passed.",
+    "redesigned_figures": [
+      "comparison-sizes.pdf",
+      "comparison-columns.pdf",
+      "comparison-cost.pdf"
+    ],
+    "review_status": "Independent agents inspected actual content; their identified missing premises were revised. This is not a user acceptance claim.",
+    "main_sequence": [
+      "Accurate dense kernel solve and computational cost",
+      "Approximation error can amplify coefficient error",
+      "Nystrom factor and accurate PCG",
+      "Implicit Schur elimination with a small principal-block factor",
+      "Bandwidth changes kernel similarity",
+      "Spectral decay and approximation difficulty",
+      "All five n values at fixed m",
+      "All m values with separate decisive iteration-count evidence",
+      "Setup and solve costs explain the measured tradeoff"
+    ],
+    "pending_review": "User-specific visual/narrative feedback on the current draft remains unavailable after three consecutive goal turns. Do not infer approval or declare completion.",
+    "spectral_claim_repair": "The raw kernel spectrum supports approximation-rank demand, not a universal ordering of CG iterations. Iteration evidence remains a separate measured comparison.",
+    "presentation_load_review": {
+      "basis": "Independent agent inspected current visible slide content and listed required explanation tasks; not a timed rehearsal.",
+      "highest_load_pages": [
+        4,
+        7
+      ],
+      "repair": "Fixed m=512 now appears above the size-comparison graph, before curve interpretation.",
+      "scope": "Conceptual explanation for CS6220 audience; full factorization derivations and rank-approximation proof remain in report.",
+      "judgment": "Seven-minute delivery plausible but unverified by a human rehearsal."
+    },
+    "slide8_revision": {
+      "encoding": "Horizontal runtime dot plots; ordered m groups; common log-time axis; explicit seconds.",
+      "user_scope": "Slide8only; otherpagesfine",
+      "verified_unchanged_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "data_records_checked": 12,
+      "asset": "results/course-project/slide-columns.pdf"
+    }
+  },
+  "user_prohibits_goal_completion_declaration": true,
+  "slide8_composition_revision": {
+    "design": "One large runtime plot, four curves distinguished by method color and bandwidth line style, seven actual m positions, one separate iteration/time sentence.",
+    "counts": [
+      128,
+      256,
+      512,
+      768,
+      1024,
+      1536,
+      2048
+    ],
+    "new_solver_runs": 56,
+    "source": "results/course-project/column-supplement/full-grid-summary.json",
+    "observations": "All 56 fresh solves converged; maximum independently recomputed relative residual 4.927619451179165e-09.",
+    "comparison": "Single-axis and method-facet alternatives rendered and reviewed by multiple agents; single-axis selected for the full seven-value axis and one main plotting area.",
+    "dependency": "Slide 9 cost values updated from the same fresh measurements, retaining its layout; slide-only cost asset preserves report figures.",
+    "unchanged": "Pages 1–7 pixel-identical to pre-revision baseline. Report and original experimental records unmodified.",
+    "acceptance_verified": false
+  },
+  "course_content_audit": {
+    "scope": "26 scheduled teaching sessions through 2026-11-24; live syllabus, course demos, listed references, available local scribe.",
+    "user_confirmed_no_additional_notes_or_recordings": true,
+    "slide_revision": "Logic revision remains in TeX/build preview; canonical slide PDF has not been republished during this audit.",
+    "record": "docs/course-content-audit.md",
+    "finding": "Substantial construction and narrative overlap is established in course demos and listed references. Teaching of either complete project solver is not established; absence from classroom cannot be certified."
+  },
+  "post_course_audit_revision": {
+    "independent_reviews": [
+      "flow_review: current nine slides, definitions and timing load",
+      "report_review: empirical question, course overlap and timing-batch mismatch"
+    ],
+    "draft_changes": [
+      "Opening asks when more factorization reduces complete time",
+      "Nystrom inverse application described as low-rank projection and rescaling",
+      "Schur remaining term identified as kernel interactions after elimination",
+      "Normalized error threshold linked to PCG eigenvalue interval in slides and report",
+      "Selection rule named; slide 7 overflow removed"
+    ],
+    "build": "Nine-slide draft compiles without overflow; report draft compiles. Changed slide pages 3,4,6,7 rendered and inspected.",
+    "pending": [
+      "Report currently retains older three-count timing batch; integrate seven-count supplement with provenance",
+      "Full argument and course-project contribution judgment remains under review",
+      "Seven-minute delivery estimate is not a timed rehearsal"
+    ],
+    "canonical_pdfs": "Not replaced during this draft review",
+    "acceptance_verified": false
+  },
+  "research_requirements": {
+    "user_standard": "A meaningful new question and method content; modest novelty acceptable, other dimensions at paper standard. All official course-project requirements also apply.",
+    "method_count": "One method is allowed; comparing two is not required.",
+    "course_components": [
+      "implementation with validation",
+      "application formulation and examples",
+      "theoretical interpretation",
+      "proposal, presentation and final report",
+      "citations, reproducibility and AI disclosure"
+    ],
+    "presentation": "Seven minutes, coherent visual story, no backup slides, no dependence on speaker notes, standard terminology, no defensive writing or internal dialogue.",
+    "status": "User clarified: develop motivation for completed work, not a new research problem or new experiment campaign. One-method presentation permitted; no method-count decision finalized.",
+    "motivation": "Meaningful application difficulty → concrete question → why the chosen mechanism addresses it → answer supported by existing theory and results."
+  },
+  "motivation_review": {
+    "note": "results/course-project/build/review/story-bridges/motivation.md",
+    "method_reason": "Exact selected-block elimination changes the remaining spectrum while reconstruction preserves the original equations.",
+    "checked_evidence": [
+      "SchurSystem.apply/reduce/lift",
+      "regularized Schur identity and original-residual identity",
+      "existing spectral diagnostic and selection study"
+    ],
+    "pending": "Evaluate whether the concrete application-to-method argument meets user expectations; review complete slide flow and seven-minute load after the method-order change.",
+    "current_draft": "Report introduction and nine-slide PDF updated with early-stopping elimination rationale.",
+    "question": "Can a small amount of exact elimination make the remaining kernel system easy enough for iterative solution?",
+    "evidence": "Original fixed-m=512 size sweep and selection/spectral diagnostics; no fresh timings mixed into the introductory size comparisons."
+  },
+  "report_supplement_alignment": {
+    "status": "Updated report PDF with separate fresh seven-count batch, matched slide timings, and verified RS-S citation.",
+    "validation": "Raw-record hashes and quoted timing ranges checked; report compiles without warnings; affected methods and results pages rendered and inspected.",
+    "acceptance_verified": false
+  },
+  "current_pdf_revision": {
+    "slides": "docs/course-project-slides.pdf",
+    "report": "docs/course-project-report.pdf",
+    "changes": [
+      "Schur-first method order",
+      "early-stop factorization question",
+      "same-example accuracy result closes approximation diagnostic",
+      "report introduction develops exact partial elimination rationale"
+    ],
+    "validation": "Both compiled without warnings; changed opening report and slide pages rendered and inspected. No solver runs or figure-data changes.",
+    "acceptance_verified": false
+  }
+}

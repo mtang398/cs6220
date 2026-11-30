@@ -1,0 +1,181 @@
+{
+  "objective": "Develop the CS6220 course project around IterativeCUR (arXiv:2509.21963v2): establish a clear motivation and paper-grounded method explanation; faithfully implement and validate the algorithm; run fair experiments on approximation accuracy, achieved rank, matrix-size scaling, block size and sketch reuse; assess one small extension only if supported by reproduction findings; produce a coherent seven-minute presentation and aligned report satisfying implementation, application and theory requirements.",
+  "phase": "deliverable_review_open",
+  "paper": {
+    "arxiv": "2509.21963",
+    "version": "v2",
+    "first_submitted": "2025-09-26",
+    "revised": "2026-09-22",
+    "instructor_recommendation": "docs/instructor-feedback.txt",
+    "local_pdf": "literature/iterativecur-2509.21963v2.pdf"
+  },
+  "authorization": {
+    "needed_experiments": true,
+    "small_extension_allowed": true,
+    "extension_is_required": false,
+    "preserve_previous_project": true
+  },
+  "requirements": [
+    "meaningful motivation leading to a concrete question and a method that addresses it",
+    "course implementation, application and theory components",
+    "recent method distinct from actual taught algorithms",
+    "accurate attribution; paper-standard reasoning and experiment reporting",
+    "fair baselines and setup-inclusive timing",
+    "actual completed times; no arbitrary wall-time cap; explicitly retain failures",
+    "increasing matrix sizes and multiple sketch/block sizes",
+    "exact independent approximation-error audits; heuristic stopping is not a certificate",
+    "seven-minute presentation; no backup pages; understandable without notes; concise standard terminology",
+    "matrix-centered figures and readable tables; preserve data provenance",
+    "avoid defensive writing and internal dialogue",
+    "no goal-achieved or acceptance declaration",
+    "Multiple paired seeds where feasible; distinguish matrix-generation seeds, sketch seeds and timing repeats.",
+    "Any proposed method improvement should have theoretical support and a mathematical rationale; no engineering tricks.",
+    "Keep existing baseline algorithms fixed; do not strengthen baselines."
+  ],
+  "current_tasks": {
+    "report": "flow_review integrates completed scaling and calibration evidence",
+    "visuals": "visual_review renders scaling comparisons with failed outcomes visible",
+    "candidate_analysis": "report_review persists paired analysis and iteration-savings figure",
+    "integration": "root integrates slides, reviews actual rendered artifacts and evidence."
+  },
+  "acceptance_verified": false,
+  "experiments_started": true,
+  "course_check": {
+    "checked": "All 26 scheduled sessions through Nov24, current schedule, full public demos and listed-reference content from course audit.",
+    "finding": "Exact IterativeCUR Algorithm3.1 not found in available course materials. CUR, adaptive rank construction, residual sampling and pivoting foundations are covered.",
+    "specific_difference": "One cached small Gaussian GA, repeatedly updated by subtracting GCUR, drives coupled addition of actual columns and rows to a tolerance-dependent rank.",
+    "date_verified": "arXiv v1 2025-09-26; v2 2026-09-22",
+    "record_limit": "No full spoken classroom record; finding concerns inspected materials.",
+    "local_survey": "Cached 2026 RNLA survey describes IterativeCUR but is not linked by inspected course schedule or demos."
+  },
+  "implementation": {
+    "source": "src/nystrom_project/iterative_cur.py",
+    "tests": "tests/test_iterative_cur.py",
+    "tests_reported_passed": 3,
+    "algorithm": "Practical Algorithm3.1, LUPP, one Gaussian sketch, QR cross solve",
+    "known_implementation_choices": [
+      "Full QR core recomputation",
+      "Dense selected factors even for sparse input",
+      "Default reused-sketch stopping; independent full residual audit after return"
+    ]
+  },
+  "pilot": {
+    "summary": "results/iterativecur/pilot/summary.json",
+    "runs": 96,
+    "verified": 83,
+    "false_stop": 13,
+    "maximum_actual_error_over_target": 1.4451892557915642,
+    "baseline_comparison_done": false
+  },
+  "next_action": "Continue only evidence-driven substantive review of the current course deliverables; retain fixed methods and completed experiments.",
+  "system_goal": "New IterativeCUR goal active; previous Schur slide goal cleared by user.",
+  "outcome_priority": {
+    "minimum": "Rigorous paper explanation, faithful implementation and own experiments, with coherent course presentation/report.",
+    "preferred": "A useful improvement established by analysis and fair experiments."
+  },
+  "paired_comparison": {
+    "summary": "results/iterativecur/paired/summary.json",
+    "runs": 1920,
+    "timing_repeats": 2,
+    "distinct_configurations_per_method": 320,
+    "raw_counts": {
+      "recycled": {
+        "verified": 566,
+        "false_stops": 74
+      },
+      "fresh": {
+        "verified": 604,
+        "false_stops": 36
+      },
+      "doubling": {
+        "verified": 640,
+        "false_stops": 0
+      }
+    },
+    "analysis_note": "Collapse timing repeats before counting independent stochastic outcomes."
+  },
+  "stopping": {
+    "runs": 960,
+    "configurations_per_method": 320,
+    "verified": {
+      "recycled": 266,
+      "independent_64_rows": 312,
+      "adjusted_128_rows": 320
+    },
+    "summary": "results/iterativecur/stopping/analysis.json"
+  },
+  "scaling": {
+    "runs": 288,
+    "configurations_per_method": 48,
+    "sizes": [
+      1024,
+      2048,
+      4096,
+      8192
+    ],
+    "verified": {
+      "recycled": 44,
+      "fresh": 46,
+      "doubling": 48
+    },
+    "summary": "results/iterativecur/scaling/analysis.json"
+  },
+  "calibration": {
+    "runs": 320,
+    "verified": 320,
+    "fewer_iterations": 45,
+    "same_iterations": 275,
+    "more_iterations": 0,
+    "maximum_iterations_saved": 2,
+    "mechanism": "Classical Gaussian Chernoff exponent replaces quadratic relaxation; identical selection, independent monitor and failure budget.",
+    "theory": "docs/iterativecur-theory.md",
+    "review": "docs/iterativecur-theory-review.md",
+    "comparison": "results/iterativecur/calibrated-stopping/comparison.json",
+    "timing_limitation": "The original cross-campaign times are preserved. Same-session paired comparison now available: overall medianratio1.01 amid roughly10% median repeat-relative-range;45saved-step cases medianratio1.11. No clear overall acceleration.",
+    "runtime_followup": {
+      "status": "complete",
+      "configurations": 320,
+      "methods": [
+        "quadratic",
+        "chernoff"
+      ],
+      "timing_repeats": 2,
+      "scheduled_runs": 1280,
+      "purpose": "Determine whether proven step reductions translate into construction-time reductions with unchanged implementations in the same timing session.",
+      "order": "Seed-balanced first order; reverse on repeat2.",
+      "baseline_changes": false,
+      "observed_runs": 1280,
+      "verified_runs": 1280,
+      "prefix_pairs_verified": 640,
+      "overall_median_construction_ratio": 1.0102068873911567,
+      "saved_step_median_construction_ratio": 1.1120755376202984,
+      "comparison": "results/iterativecur/calibration-paired/comparison.json"
+    }
+  },
+  "deliverables": {
+    "slides_source": "docs/iterativecur-slides.tex",
+    "report_source": "docs/iterativecur-report.tex",
+    "status": "Experiments integrated; independent scientific review and full rendered-page inspection performed. User acceptance remains open.",
+    "slides_pdf": "docs/iterativecur-slides.pdf",
+    "report_pdf": "docs/iterativecur-report.pdf",
+    "slides_pages": 8,
+    "report_pages": 14
+  },
+  "review": {
+    "tests": "11 focused tests passed together; faithful, controls, independent monitor and calibration.",
+    "theory": "Independent same-family provisional exact-arithmetic review; numerical threshold is not interval-certified.",
+    "report": "All sentences and32block/tolerance table cells independently checked; two precision edits applied.",
+    "slides": "Eight-page story reordered to application,CUR,recycling,bandwidth,scaling,accuracy,independent validation,measured conclusion.420second content allocation.",
+    "goal_status": "active; no achievement declaration",
+    "calibration_runtime": "Independent raw recomputation:320configuration units,640prefixchecks,nohistoricaloutcome mismatches; overallratio1.010,saved-step45ratio1.112;alloutputsverified.",
+    "reproduction_build": {
+      "command": "bash scripts/build-iterativecur.sh",
+      "exit_code": 0,
+      "log": "results/iterativecur/build/reproduction-build.log",
+      "bandwidth_asset_sha256": "6e928183aa6545f4ca184beba18bbafd5af15aa3fa09839394f6f2c22b4d062d",
+      "bandwidth_unchanged": true,
+      "mandatory_figure_includes": true,
+      "engine_selection": "CS6220_TECTONIC, then PATH, then local cached fallback"
+    }
+  }
+}

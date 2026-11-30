@@ -1,0 +1,26 @@
+{
+  "sources": [
+    "matrix-visual-data.npz",
+    "scaling/summary.json",
+    "scaling/inputs.npz"
+  ],
+  "problem_matrix": "Existing Smooth n=256 kernel; entry color range [0,1]. Complexity labels refer to dense algorithms, not measured fits.",
+  "weak_count_plot": "n=8192, mu=1e-5/2048; arithmetic mean and raw range of two completed timings; both bandwidth cases; selected counts 512 and 1024; linear common y axis. Direct shaded range spans its two timings.",
+  "bandwidth_figure": "Exact Gaussian kernel values on the first 128 scaling inputs sorted by their first coordinate, shared [0,1] scale. Distance curves use d/h0 and measured bandwidth multipliers.",
+  "count_scaling": "All five measured sizes, primary regularization, fixed m=512 and growing m=n/8; mean and raw timing ranges; shared log y axes. Separate panels per method and separate figures per bandwidth.",
+  "setup_cost": "n=16384, h=0.35h0, mean setup and solve components, m=512 and 2048; linear axis starts at zero; iteration counts from the same groups.",
+  "exports": [
+    "story-bandwidth.pdf",
+    "story-count-scaling-broad.pdf",
+    "story-count-scaling-narrow.pdf",
+    "story-problem.pdf",
+    "story-setup-cost.pdf",
+    "story-weak-counts.pdf",
+    "story-bandwidth.png",
+    "story-count-scaling-broad.png",
+    "story-count-scaling-narrow.png",
+    "story-problem.png",
+    "story-setup-cost.png",
+    "story-weak-counts.png"
+  ]
+}
