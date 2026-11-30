@@ -67,12 +67,10 @@
 \node[muted,font=\small] at (9.2,.7) {$\widehat A=XY,\quad r\ll\min(m,n)$};
 \end{tikzpicture}
 \end{center}
-\small Example: retain dominant responses in a model Jacobian.
-\medskip
 \[\text{Relative error}\quad e=\frac{\|A-\widehat A\|_F}{\|A\|_F}\qquad
 \|A\|_F^2=\sum_{i,j}a_{ij}^2\]
 \claim{Build the approximation at low cost while controlling its error.}
-\source{Compare methods at a prescribed error tolerance or a fixed approximation rank. G7Jac200 is an economic-model Jacobian (SuiteSparse).}
+\source{Compare methods at a prescribed error tolerance or a fixed approximation rank.}
 \end{frame}
 
 
@@ -177,7 +175,7 @@ $SA\in\mathbb R^{275\times59{,}310}$
 \end{frame}
 
 \begin{frame}{Error Control}
-\small Put selected rows and columns first. Colored entries are reproduced exactly.
+\small Put selected rows and columns first. Green entries are reproduced exactly.
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=.7cm,every node/.style={font=\normalsize}]
 \foreach \x in {0,6}{
@@ -192,13 +190,13 @@ $SA\in\mathbb R^{275\times59{,}310}$
 \node at (4.5,1) {$\approx$};
 \end{tikzpicture}
 \end{center}
-\small $H$: entries outside both selections.\quad
-$K_\ell$: contribution from component $\ell$.
+\small $H$: entries outside both selections.\\
+$K_\ell$: component $\ell$'s prediction of the unselected block $H$.
 \[
 e=\frac{\|H-\sum_\ell K_\ell\|_F}{\|A\|_F}
 \leq\frac{\|H\|_F+\sum_\ell\|K_\ell\|_F}{\|A\|_F}.
 \]
-\claim{Stop when the upper bound meets the target.}
+\claim{Stop at the error target or the prescribed rank.}
 \small c-67: bound $0.00216<0.01$ after 1500 pairs; measured error $0.000465$.
 \source{Triangle inequality in exact arithmetic. Component norms are computed from small QR factors. Checks occur every 250 pairs; full derivation in the report.}
 \end{frame}
@@ -262,29 +260,23 @@ Component size limit &Time (s)&Error ($\times10^{-4}$)&Time (s)&Error\\
 \small Larger components reduce G7 error by 30.6\%, with higher construction cost. On c-67, singleton components already give similar error.
 \source{Same entry ordering, selected counts, and error checks every 250 pairs. Singleton variant: one call; CC-CUR: median of five. Diagrams show schematic intersections.}
 \end{frame}
-\begin{frame}{Application: Similarity Computation}
-\small Given samples described by sparse features, compute their pairwise similarities.
-\begin{center}
-\begin{tikzpicture}[x=.56cm,y=.43cm,every node/.style={font=\small}]
-\fill[wash] (0,0) rectangle (5,4);
-\foreach \x/\y in {0/3,1/2,2/3,3/1,4/0,0/1,2/0,4/2}{\fill[teal!70] (\x,\y) rectangle +(1,1);}
-\draw[step=1,muted!30] (0,0) grid (5,4);
-\node at (2.5,4.65) {Features};\node[rotate=90] at (-.6,2) {Samples};
-\node at (2.5,-.65) {$A$};
-\draw[->,thick,muted] (6,2)--node[above] {Inner products}(10,2);
-\fill[blueblock!22] (11,0) rectangle (15,4);
-\draw[step=1,muted!30] (11,0) grid (15,4);
-\node at (13,4.65) {Samples};\node[rotate=90] at (15.6,2) {Samples};
-\node at (13,-.65) {$K=AA^\top$};
+\begin{frame}{Applications}
+\vspace{.15cm}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\fill[wash] (0,3.3) rectangle (14.5,4.6);
+\fill[teal] (0,3.3) rectangle (.08,4.6);
+\node[anchor=west,font=\large\bfseries,text=teal] at (.35,3.95) {Text mining};
+\node[anchor=west,font=\normalsize,align=left] at (5.25,3.95) {Document clustering\\Representative term selection};
+\fill[wash] (0,1.65) rectangle (14.5,2.95);
+\fill[blueblock] (0,1.65) rectangle (.08,2.95);
+\node[anchor=west,font=\large\bfseries,text=blueblock] at (.35,2.3) {Bioinformatics};
+\node[anchor=west,font=\normalsize,align=left] at (5.25,2.3) {Gene expression analysis\\Representative gene selection};
+\fill[wash] (0,0) rectangle (14.5,1.3);
+\fill[warm] (0,0) rectangle (.08,1.3);
+\node[anchor=west,font=\large\bfseries,text=warm] at (.35,.65) {Recommender systems};
+\node[anchor=west,font=\normalsize,align=left] at (5.25,.65) {User--item preference modeling\\Recommendation};
 \end{tikzpicture}
-\end{center}
-\small CC-CUR supplies $\widehat A=CW^{-1}R$, giving
-\[
-\widehat K=CGC^\top,\qquad G=W^{-1}(RR^\top)W^{-\top}.
-\]
-\small For samples $i,j$, compute $\widehat K_{ij}=c_iGc_j^\top$ using their selected features $c_i=C[i,:]$.\par
-\medskip
-{\color{teal}\bfseries Query similarities without forming the full $m\times m$ matrix.\par}
-\source{Application formulation. Samples are rows of $A$; similarity is their feature-vector inner product. $G$ is $r\times r$; apply $W^{-1}$ through the component QR factors.}
+\vfill
+\source{Applications of CUR decompositions: Mahoney and Drineas (2009).}
 \end{frame}
 \end{document}
