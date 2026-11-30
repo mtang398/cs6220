@@ -132,6 +132,17 @@ def main():
     executable = shutil.which(args.matlab) if args.execute else None
     if args.execute and executable is None:
         parser.error('MATLAB executable not found; pass --matlab with its path.')
+    if args.execute:
+        for task in args.task:
+            manifest = json.loads((ROOT / tasks[task]['manifest']).read_text())
+            prerequisite = manifest.get('validation_prerequisite')
+            if prerequisite:
+                validation = json.loads((ROOT / prerequisite).read_text())
+                source_name = Path(manifest['candidate_source']).name
+                if (validation.get('status') != 'passed' or
+                        validation.get('source_sha256', {}).get(source_name)
+                        != manifest['candidate_sha256']):
+                    raise RuntimeError(f'{task}: frozen-source validation has not passed')
     output.mkdir(parents=True)
     for task in args.task:
         destination = output / task

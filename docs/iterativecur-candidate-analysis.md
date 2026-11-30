@@ -1226,3 +1226,186 @@ Two independent reviews inspected coverage/sparse CUR and incremental ID predece
 ## Ten-call result and presentation integration
 
 The frozen coverage constructor completed all ten calls. Median construction time is 3.0477815 s (2.7461341–3.3458953 s), versus IterativeCUR 10.46006765 s: ratio 3.43202675. All calls return identical 1500-row/column selections in six nested 250 blocks and error 0.000514292646905118. Independent review recomputed these quantities from the raw CSVs and verified all certificates. Total trial time including original error evaluation is 765.7081566 s. Seven slides now use ten-call medians, explain the coverage-rank-to-index connection, identify the small residual factor, and use a relative-error bound. Report adds reduced-coordinate matrix action and complete-combination related work; eight pages including references. Goal remains active.
+
+## Three-benchmark development after G7Jac200 rank 500
+
+The agreed datasets are c-67, G7Jac200 and Bayer01. G7 rank500 returned500 for allfourmethods: coverage5.2486709s/error0.167024573944466; IterativeCUR3.944319s/0.171463812029808; s-LUPP4.6247076s/0.173854198672313; SVDSketch22.2683625s/0.153524070923952. This is one call per method under original Section5.2 parameters, not five-run evidence. Five-call G7 baselines are queued; Bayer500/1000 already have five calls each and are reused.
+
+Saved G7 coverage IDs contain293460 and1198160nonzeros, versus7727 and1749 on c-67. These representation counts motivate investigating implicit sparse mask factors, not an attribution of the measured time difference to a separately timed stage. The old induced-matching candidate remains an empirically successful c-67 method (0.3635865s, error0.000487594054,1500indices); its restricted diagonal intersection motivated a broader construction but did not establish that its combination was non-novel or unsuccessful.
+
+Two separate prototypes are being developed. Factorized coverage keeps M=LV with nnz(L)+nnz(V)=nnz(M)+r and represents its IDs through selected r-by-r skeletons; trace identities give coefficient norms and interpolation defects. This eliminates explicit global ID matrices but introduces dense small factorizations per block. A component-core method instead permits connected selected-core components up to the existing block size250, factorizes them locally, and bounds the unselected-block residual by a sum of component corrections. The latter includes singleton induced-matching cores as a special case. Neither prototype has a benchmark speed result yet. Existing algorithm sources and measurements remain frozen.
+
+
+## Component-core error bound and local computation
+
+### Claim and status
+
+**PROVABLE AS STATED (exact arithmetic).** Let $A\in\mathbb R^{m\times n}$ and let ordered index sets $I,J$ have the same positive cardinality $r$. Suppose their intersection $W=A[I,J]$ has a partition into nonsingular square diagonal blocks $W_1,\ldots,W_k$, after applying the same permutation to its row and column positions. Set $C=A[:,J]$ and $R=A[I,:]$. Then
+$$
+\|A-CW^{-1}R\|_F\leq\|H\|_F+\sum_{\ell=1}^k\|B_\ell W_\ell^{-1}F_\ell\|_F,
+$$
+where $H=A[I^c,J^c]$, $B=A[I^c,J]$, $F=A[I,J^c]$, and $B_\ell,F_\ell$ are their column and row restrictions corresponding to block $W_\ell$.
+
+The correction norms can be evaluated using reduced QR factors of the local exterior blocks, without forming the global interpolation matrices. A component untouched by a later selected pair has an unchanged correction norm.
+
+### Assumptions and proof dependencies
+
+All operations in the claim are exact. Each selected core block is nonsingular; the exterior blocks may be rectangular or rank deficient. The same partition of selected positions indexes both rows and columns of $W$. The proof uses the block multiplication identity for cross approximation, the triangle inequality, and invariance of the Frobenius norm under multiplication by matrices with orthonormal columns. The cache assertion additionally assumes the component partition records every nonzero cross edge in the selected intersection.
+
+### Proof
+
+1. Permute selected rows and columns to the beginning of $A$. Its block form and the CUR product are
+$$
+A=\begin{bmatrix}W&F\B&H\end{bmatrix},\qquad
+CW^{-1}R=\begin{bmatrix}W\B\end{bmatrix}W^{-1}\begin{bmatrix}W&F\end{bmatrix}
+=\begin{bmatrix}W&F\B&BW^{-1}F\end{bmatrix}.
+$$
+The residual therefore has only the lower-right block $H-BW^{-1}F$. Permutations preserve the Frobenius norm.
+
+2. The inverse of a block-diagonal matrix is block diagonal with blocks $W_\ell^{-1}$. Consequently,
+$$
+BW^{-1}F=\sum_{\ell=1}^k B_\ell W_\ell^{-1}F_\ell.
+$$
+Apply the triangle inequality to $H-\sum_\ell B_\ell W_\ell^{-1}F_\ell$ to obtain the claimed bound.
+
+3. Write reduced QR factorizations $B_\ell=Q_B R_B$ and $F_\ell^T=Q_F R_F$. The columns of $Q_B,Q_F$ are orthonormal, even when the corresponding triangular factors are rank deficient. Hence
+$$
+\|B_\ell W_\ell^{-1}F_\ell\|_F
+=\|Q_B(R_BW_\ell^{-1}R_F^T)Q_F^T\|_F
+=\|R_BW_\ell^{-1}R_F^T\|_F.
+$$
+The second equality follows by expanding the squared norm as a trace and substituting $Q_B^TQ_B=I$ and $Q_F^TQ_F=I$. Zero exterior blocks give zero correction and can be handled directly. Omitting zero exterior rows before QR leaves the product norm unchanged.
+
+4. Suppose a newly selected row $i$ and column $j$ leave component $\ell$ untouched. The component rule implies $A[i,J_\ell]=0$ and $A[I_\ell,j]=0$; otherwise the new position would join that component. Moving $i,j$ out of the unselected sets therefore deletes only a zero row from $B_\ell$ and a zero column from $F_\ell$. The component core is unchanged, so its correction norm is unchanged. A merged component requires a new correction evaluation.
+
+5. Each component stores $W_\ell=Q_\ell T_\ell$ with $Q_\ell$ orthogonal and $T_\ell$ upper triangular in ascending selected-position order. Embed these factors at their global selected positions. Their disjoint supports imply $U^TU=I$ and $W=UT$. For a global entry below the diagonal, the corresponding local row position exceeds the local column position; its triangular entry is zero. Thus the assembled $T$ is upper triangular. The author interface computes $C(T^{-1}(U^TR))=CW^{-1}R$, so the bound applies to the represented CUR. This completes the proof.
+
+### Interpretation and numerical scope
+
+Singleton components recover the induced-matching core. Allowing a component of size two can represent a nonsingular coupled $2\times2$ block exactly; a singleton restriction need not do so. This establishes a structural extension, not a speed guarantee. The triangle bound may be conservative because it discards cancellation between different component corrections. Floating-point QR, rank decisions and norm evaluation require separate numerical validation; the implementation does not claim interval-certified bounds.
+
+### Nearby block methods checked
+
+Oswal, Jain, Xu and Eriksson, *Block CUR: Decomposing Matrices using Groups of Columns* (2018), Section3.1/Algorithm1, samples predefined column groups using block leverage scores after uniform row sampling. Its blocks describe groups available for acquisition, whereas the present prototype constrains connected components of the selected intersection. Primary paper: https://ecmlpkdd-storage.s3.eu-central-1.amazonaws.com/former-websites/2018/wp-content/uploads/2018/09/87.pdf .
+
+Coskun, Grama and Koyuturk, *Indexed Fast Network Proximity Querying* (PVLDB11(8),2018), Section3, uses graph partitioning to obtain a block-diagonal leading matrix, then retains and approximately solves the Schur-complement system for proximity queries. This supports attributing block-diagonal elimination as an established ingredient; the inspected construction has a different output and stopping objective from low-rank CUR. Primary paper: https://www.vldb.org/pvldb/vol11/p840-coskun.pdf .
+
+Bauer and Bebendorf, *Block-adaptive Cross Approximation of Discrete Integral Operators* (2019), describes adapting accuracy across a hierarchical matrix partition according to linear-system solution error. Only its abstract was inspected in this pass; it is a literature lead, not a full-method exclusion. https://arxiv.org/abs/1905.01918 .
+
+These comparisons locate related ingredients and distinguish the inspected mechanisms. They do not establish historical priority for the complete prototype. No related-work material was added to the slides.
+
+
+### Candidate-screen timing audit
+
+The queued G7 rank500 screens use the original `decomp_test` constructor timer. Their wrappers save `info` before returning, so construction time includes certificate serialization and constructor logging; the original error evaluation is outside the timer. Independent source review found that factorized coverage saves four dense r-by-r matrices (two inverses and two skeletons), or 8 MB uncompressed at r=500, plus sparse mask factors and normalized bases with approximately twice `nnz(M)+r` stored values. Matching and component-core certificates are smaller. Actual serialization times are unmeasured. Preserve these frozen trials and report their measured times without subtracting estimated overhead. This instrumentation difference must be considered when interpreting a slow factorized result; removing diagnostic output alone is not an algorithmic contribution. The result analyzer records the timing scope explicitly.
+
+The same review checked MATLAB cell/empty-struct representations using SciPy round trips, confirmed dataset and source verification, and checked handling of prelaunch failures. No MATLAB benchmark was started during this review.
+
+
+### Existing Bayer01 comparison targets
+
+The completed original five-call batches provide the following medians. These are fixed-rank results with epsilon 2e-7; none of these errors attains that tolerance. A candidate must be assessed against the measured errors as well as construction time.
+
+| Requested rank | Baseline | Construction seconds | Relative Frobenius error |
+|---:|---|---:|---:|
+| 500 | SVDSketch | 23.2056594 | 0.000776524647226 |
+| 500 | s-LUPP | 4.8423014 | 0.000759490077364 |
+| 500 | IterativeCUR | 4.3142525 | 0.000760409940872 |
+| 1000 | SVDSketch | 58.0990454 | 0.000597616411262 |
+| 1000 | s-LUPP | 9.6281307 | 0.000595912784328 |
+| 1000 | IterativeCUR | 7.5677635 | 0.000595912780573 |
+
+Sources: the three original CSV files in each `results/iterativecur/paper/bayer01-fixed-rank/rank-{500,1000}/raw` directory; both execution states record exit code zero and five trials per method. These baseline batches will be reused.
+
+
+### G7Jac200 rank1000 baseline completion
+
+The original one-call comparison completed with all three outputs at 1000 rows/columns. SVDSketch: 57.9517023 s, relative error 0.0709784894504911; s-LUPP: 9.7070431 s, 0.0865710201120434; IterativeCUR: 7.3481535 s, 0.0842126234854975. None attained epsilon 3e-7. Source hashes, raw table hashes, sample count and returned sizes were checked through the existing fixed-rank analyzer helpers.
+
+The runner measured 3201.973675349029 s of process elapsed time; the three construction times sum to 75.0068989 s. The remaining 3126.9667764490287 s includes original error evaluation, startup, input loading and other operations outside construction. Stage-specific timings were not recorded, so that remainder cannot be assigned exactly to one error evaluator. Source: `results/iterativecur/paper/g7jac200-rank1000-launch2/g7jac200-1000`. The coverage candidate subsequently returned 1000 selected rows/columns and entered its original error checks.
+
+
+### G7 rank1000 interpolation storage
+
+The saved constructor record for `g7jac200-rank1000-launch2/g7jac200-1000-coverage` contains 1,279,907 nonzeros in the column interpolation and 2,922,498 in the transposed row interpolation, each shaped 1000 by 59,310. At rank500 the corresponding counts were 293,460 and 1,198,160. These counts are available after construction, while full error evaluation is still running. They show growth of the explicit representation; they do not measure how much construction time that representation consumes. Source: `build/author/src/candidate-certificate.mat` in the rank1000 coverage case.
+
+
+## Maintained exterior moments for bounded component CUR (2026-12-01)
+
+This implementation proposal preserves the selected-index rule, component
+capacity, incremental core QR, numerical rank check, and complete-block output
+of `component_core_cur.m`. Its separate source is `component_moment_cur.m`.
+It changes how the local correction norm is evaluated; it does not define a
+new approximation or improve the fixed-rank approximation in exact arithmetic.
+
+For one selected component, write its exterior column and row panels as B and F
+and its nonsingular intersection as W. Maintain G = B^T B and H = F F^T. Then
+
+    ||B W^{-1} F||_F^2 = tr(W^{-T} G W^{-1} H).
+
+At an accepted pivot, concatenate the touched components in selected-index
+order. Their cached Gram diagonal blocks remain available. Previously distinct
+components can share exterior neighbors, so their cross Gram blocks must be
+computed. These cross blocks equal the original-column or original-row inner
+products: contributions on previously selected indices vanish because the
+selected intersection has zero cross-component entries. Removing the newly
+selected exterior row v and column u gives
+
+    G_old,new = G_old,merged - v^T v,
+    H_old,new = H_old,merged - u u^T.
+
+The appended Gram row, column and diagonal are computed from the new original
+column/row with all selected indices explicitly zeroed. In particular, the
+implementation never recovers a small exterior diagonal by subtracting the
+large selected pivot from its full original-column energy. An untouched
+component needs no update: the new selected row and column have zero entries
+on that component. Components only merge, so a selected index pair's cross
+moment is computed at most once. Gram matrices may be singular even when W is
+nonsingular; no positive-definite Cholesky assumption is used.
+
+For a final component of size s, the sparse dot-product contribution is bounded
+by O(s nnz(A(:,J_component)) + s nnz(A(I_component,:))). Dense cached-block
+assembly and rank-one downdates can still cost O(s^3) cumulatively along a
+sequence of singleton appends. Each requested correction evaluation adds
+O(s^3) small dense work, and stores O(s^2) moments/error allowances. It avoids
+repeated extraction and factorization of complete exterior panels during
+successful moment evaluation. It adds moment updates at every accepted pivot,
+so it is not automatically faster than the existing blockwise certificate.
+
+The implementation propagates entrywise floating-point allowances for sparse
+dot products and rank-one downdates using gamma_k = k eps/(1-k eps). It evaluates
+the trace with an absolute arithmetic allowance, rather than testing its sign
+alone. With L the computed inverse obtained from the existing local QR, an
+inverse residual bound eta >= ||I-WL||_2, eta < 1, yields
+
+    ||W^{-1}-L||_2 <= ||L||_F eta/(1-eta).
+
+Multiplication by upper estimates for ||B||_F ||F||_F bounds the resulting
+correction-norm perturbation. The allowance for moment perturbations E_G,E_H
+uses the entrywise expression
+
+    sum((|L|^T E_G |L|) .* |H|)
+      + sum((|L|^T (|G|+E_G) |L|) .* E_H).
+
+Nonfinite quantities, negative traces/diagonals, unresolved positive trace or
+diagonal energy, or eta >= 1 trigger the original-entry local QR calculation.
+A negative trace is never clipped to zero. These are standard floating-point
+error safeguards, with no fitted approximation threshold. As with the original
+QR certificate, this is double-precision evaluation of an exact-arithmetic
+bound, not an interval-arithmetic proof covering every IEEE underflow case.
+
+The parent agent's G7 constructor profile provides an important limitation on
+the performance hypothesis: 2.098 seconds were spent on repeated sparse panel
+extraction, while the two tall QR lines together took only 0.0782 seconds. Thus
+this experiment does not support a claim that tall QR dominates construction.
+Using the already available transpose for sparse row access is an ordinary
+implementation correction. A speed improvement from maintained moments cannot
+be attributed to an algorithmic contribution without separating that effect.
+No new-method novelty or speed advantage has been established by this source.
+
+`validate_component_moment_cur.m` checks original-entry factors, nested complete
+blocks, explicit local correction norms, maintained Gram matrices, signed
+rectangular merges, shared exterior neighbors, singular exterior Gram matrices,
+large diagonal/exterior scale separation, and inherited failure cases. Source
+preparation is not evidence that these checks have passed; execution is left to
+the parent agent after active timing runs finish.

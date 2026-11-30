@@ -3,7 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,graphicx,microtype,float}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\usepackage{enumitem}
+\usepackage{enumitem,needspace}
 \setlist{itemsep=2pt,topsep=4pt}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{7pt}
@@ -11,236 +11,263 @@
 \newcommand{\norm}[1]{\left\lVert#1\right\rVert}
 \newcommand{\rank}{\operatorname{rank}}
 \newtheorem{proposition}{Proposition}
-\title{Rank-Adaptive CUR from Sparse Matrix Structure}
+\title{CUR Approximation with Small Connected Components}
 \author{CS 6220: Data-sparse Matrix Computations\\Course Project}
 \date{Fall 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-CUR approximation selects original rows and columns to represent a matrix. When the required rank is unknown, constructing these subsets and deciding when to stop are coupled problems. We investigate whether concentration of sparse entry energy can guide both operations. The proposed construction first covers large entries with rows and columns, then maintains interpolative decompositions of the covered matrix through small rank updates. A projection bound transfers the uncovered energy and interpolation errors to the final CUR approximation. On the published c-67 task, the implementation selects 1500 rows and columns in six blocks of 250. Across ten calls, median construction time is 3.048 seconds with relative Frobenius error $5.143\times10^{-4}$, compared with 10.460 seconds and $4.667\times10^{-4}$ for the median of ten original IterativeCUR calls. The result demonstrates an alternative to residual-sketch selection for this sparse matrix, with an observed construction-time ratio of 3.43.
+CUR approximation represents a matrix using selected original columns and rows. For sparse inputs, these factors retain sparse entries, while their intersection determines how the selected coordinates interact. We investigate selecting rows and columns so that this intersection consists of small independent blocks. Our construction examines large input entries, accepts pairs whose connected components remain small and nonsingular, and updates their QR factorizations locally. A bound on the Schur-complement residual provides an adaptive stopping rule. Experiments on three published IterativeCUR benchmarks give median construction times of 2.630, 1.129, and 1.020 seconds over five calls for c-67, G7Jac200, and Bayer01, respectively. Relative to the corresponding IterativeCUR medians, these give speedups of 3.98, 3.50, and 4.23, with similar attained Frobenius errors. The experiments connect the selected intersection structure to a practical low-rank representation formed from original sparse data.
 \end{abstract}
 
-\section{Selecting original rows and columns efficiently}
-Low-rank approximation reduces a matrix to a small number of directions. CUR approximation additionally retains original columns and rows, so that the selected factors preserve the input's sparsity and coordinate meaning\cite{cur}. Given a real sparse matrix $A\in\R^{m\times n}$ and tolerance $\varepsilon$, we seek index sets $I,J$ and a coupling matrix $U$ such that
+\section{Low-rank approximation from sparse matrix entries}
+Can original rows and columns capture a large sparse matrix accurately while keeping their selected interactions inexpensive to factor? We investigate selection that restricts these interactions to small independent groups. For $A\in\R^{m\times n}$, choose ordered index sets $I,J$ with $|I|=|J|=r$. Their columns, rows, and nonsingular intersection define the cross approximation \cite{cur,voronin}
 \begin{equation}
- C=A[:,J],\qquad R=A[I,:],\qquad
- \frac{\norm{A-CUR}_F}{\norm A_F}\leq\varepsilon,
- \quad \norm A_F^2=\sum_{i,j}a_{ij}^2.
- \label{eq:task}
+ C=A[:,J],\qquad R=A[I,:],\qquad W=A[I,J],\qquad
+ \widehat A=CW^{-1}R.
+ \label{eq:cur}
 \end{equation}
-The number of selected rows and columns grows until the accuracy requirement is met. The computational question is how to find these subsets cheaply enough to make this adaptive construction useful.
+Both $C$ and $R$ inherit the sparsity of the corresponding input subsets. Applying the approximation consists of computing $Rx$, solving a system with $W$, and multiplying by $C$.
 
-We study this task on c-67, a $57{,}975\times57{,}975$ real symmetric indefinite matrix from nonlinear optimization in the SuiteSparse Matrix Collection\cite{suitesparse}. It contains 530,229 nonzeros and appears in the tolerance-driven experiment of IterativeCUR. Our application is the construction of a low-rank surrogate of this matrix at relative Frobenius tolerance $0.01$. This norm emphasizes the entries contributing most to the matrix's squared energy. The surrogate represents the matrix action as $Ax\approx C\bigl(U(Rx)\bigr)$: selected rows map an input into reduced coordinates, $U$ couples these coordinates, and selected columns reconstruct the output. Its response error satisfies
-\[
- \norm{(A-CUR)x}_2\leq\norm{A-CUR}_F\norm{x}_2.
-\]
-This gives an absolute error bound for the reduced representation. Our experiment measures the cost of constructing that representation and its matrix approximation error.
+When the selected coordinates separate into small independent groups, the system with $W$ separates into local solves. Row and column selection must therefore capture the matrix accurately while preserving these groups. This creates a concrete choice at each new pair: its cross entries can retain the separation or merge several groups into a larger coupled system.
 
-IterativeCUR\cite{iterativecur} selects from a small random projection of the current approximation residual. It forms a sketch once and updates it as the approximation grows. On c-67 with block size 250, that sketch has 275 rows and 57,975 columns: 15,943,125 dense values, compared with 530,229 input nonzeros. Sparse input can therefore lead to much larger selection intermediates. This motivates using the locations and magnitudes of nonzero entries directly.
+Our construction orders nonzero entries by magnitude and grows the selected intersection through compatible row--column pairs. A pair can connect previously independent groups; the algorithm permits the connection when the resulting component stays within a prescribed size and remains nonsingular. Local QR updates maintain the factors. A bound on the approximation error determines when enough pairs have been selected. The construction thus links a structural selection rule to both a representation and an accuracy criterion.
 
-If much of the squared entry energy can be covered by a few rows and columns, that covered matrix has low rank. The challenge is to turn this structure into factors formed from original rows and columns with controlled error. Our method connects three operations. Greedy coverage identifies a sparse matrix with a directly measurable approximation error. Each expansion of the cover is a low-rank matrix update, so existing row and column selections can be extended through small factorizations. A least-squares CUR core then produces the best Frobenius approximation within the selected original spaces. An error bound links these operations and supplies the stopping test.
-
-\section{Two approaches to adaptive CUR construction}
-For selected subsets, the optimal Frobenius coupling is
+We study matrix approximation on three inputs from the IterativeCUR experiments \cite{iterativecur}. Their applications span nonlinear optimization, an economic model, and chemical process simulation. At the matrix level, the approximation provides a reduced representation of the linear action:
 \begin{equation}
- U_*=C^\dagger A R^\dagger,\qquad
- CU_*R=\Pi_C A\Pi_R,
- \label{eq:projection}
+ Ax\approx C\bigl(W^{-1}(Rx)\bigr),\qquad
+ \norm{(A-\widehat A)x}_2\leq\norm{A-\widehat A}_F\norm{x}_2.
+ \label{eq:action}
 \end{equation}
-where $\dagger$ denotes the Moore--Penrose pseudoinverse, $\Pi_C=CC^\dagger$ projects onto the columns of $C$, and $\Pi_R=R^\dagger R$ projects onto the rows of $R$. Forming this core may require substantial computation. Cross approximation instead uses the inverse or pseudoinverse of the intersection $W=A[I,J]$. The distinction between these cores and their cost is discussed in IterativeCUR, Section 2.2, and in least-squares constructions of CUR\cite{iterativecur,voronin}.
+For a concrete application, G7Jac200 is a Jacobian from an economic model \cite{g7source}. If $f(x)$ denotes the model equations, a small change $h$ in the variables produces the linearized response $f(x+h)-f(x)\approx J(x)h$. A cross approximation of $J(x)$ represents this response as $C W^{-1}R h$: selected rows retain original model equations, and selected columns retain their responses to selected variables. Equation~\eqref{eq:action} bounds the error in this linearized response for any $h$. Small components of $W$ separate the coupling calculation into independent systems.
 
-IterativeCUR grows $I,J$ in blocks. It forms a Gaussian sketch $S=GA$ and maintains the sketched residual
+Our measurements concern the construction of this representation and its matrix error. The error criterion is relative Frobenius error, $\norm{A-\widehat A}_F/\norm A_F$, where $\norm A_F^2=\sum_{ij}a_{ij}^2$.
+
+\section{Selecting a locally factored intersection}
+\subsection{Connected components of the selected coordinates}
+Index the selected pairs by $p=1,\ldots,r$, so pair $p$ contains original row $i_p$ and column $j_p$. Make an undirected graph on these positions: positions $p,q$ are connected by an edge whenever $A[i_p,j_q]\ne0$ or $A[i_q,j_p]\ne0$. Its connected components partition $W$. Reordering the pair positions by component gives
 \begin{equation}
- G(A-CUR)=S-S[:,J]UR.
- \label{eq:sketch}
+ W=\operatorname{diag}(W_1,\ldots,W_k),\qquad
+ s_\ell=\dim(W_\ell),\qquad \sum_{\ell=1}^k s_\ell=r.
+ \label{eq:components}
 \end{equation}
-New columns are chosen from this residual sketch, and new rows are chosen from the corresponding actual residual columns. The authors' practical implementation uses LU pivoting for index selection and QR updates of the selected intersection. Coupled selection helps maintain a suitable intersection for the cross approximation. Sketch-based error estimation determines when to stop\cite{iterativecur}.
+This structure belongs to the selected intersection. Entries connecting selected coordinates to the unselected part of $A$ can have arbitrary support.
 
-Our construction selects from uncovered input energy and uses Equation~\eqref{eq:projection} for its final approximation. Its selected intersection may contain arbitrary interactions; the two selected spaces determine the approximation. The relevant structural condition is concentration of entry energy in a small union of rows and columns. This condition concerns where the entries lie, whereas low numerical rank alone concerns their linear dependence.
-
-\section{From covered entries to nested index sets}
-\subsection{A covered matrix with measurable error}
-Let $P$ be a set of covered row indices and $Q$ a set of covered column indices. Retain every entry incident to either set:
-\begin{equation}
- M_{ij}=\begin{cases}
- a_{ij},&i\in P\text{ or }j\in Q,\\
- 0,&i\notin P\text{ and }j\notin Q.
- \end{cases}
- \label{eq:mask}
-\end{equation}
-After reordering $P,Q$ first, this matrix and its error have the form
-\begin{equation}
- M=\begin{bmatrix}A_{P,Q}&A_{P,Q^c}\\A_{P^c,Q}&0\end{bmatrix},
- \qquad
- A-M=\begin{bmatrix}0&0\\0&A_{P^c,Q^c}\end{bmatrix}.
- \label{eq:maskblocks}
-\end{equation}
-Here $P^c,Q^c$ denote complementary index sets. Splitting $M$ into its covered rows and remaining covered columns gives
-\begin{equation}
- \rank(M)\leq |P|+|Q|,\qquad
- \delta:=\norm{A-M}_F=\norm{A_{P^c,Q^c}}_F.
- \label{eq:coverbound}
-\end{equation}
-Thus coverage produces both a rank bound and a directly computable error.
-
-
-
-At each selection step, we choose the row or column containing the largest sum of squared entries that remain uncovered. Initially these scores are row and column energies. Covering a row removes its entries from the column scores, and covering a column updates the row scores. These changes use sparse adjacency access. Exact ties prefer rows and then the smallest original index. A block contains 250 new covered row or column positions in total.
-
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=.96\linewidth]{../results/iterativecur/coverage-figures/coverage-blocks.pdf}
-\caption{After reordering the covered rows and columns first, $M$ retains their union and $E$ contains the remaining entries. The block sizes are schematic.}
-\label{fig:coverage}
+\includegraphics[width=.95\linewidth]{../results/iterativecur/component-figures/component-core.pdf}
+\caption{A schematic selected intersection $W$ before and after reordering its rows and columns by connected component. The three diagonal blocks can be factored independently; every entry outside these blocks is zero. Colors identify component membership.}
+\label{fig:components}
 \end{figure}
 
-The cover sets $P,Q$ and the final CUR index sets $I,J$ have different roles. For example, a covered column may contain information outside all covered rows. Simply taking $C=A[:,Q]$ and $R=A[P,:]$ need not represent $M$. We therefore extract spanning rows and columns through interpolative decompositions.
+We bound each component size by $b$, using the same $b$ as the number of new pairs between stopping checks. Singleton components give a diagonal intersection. Larger components admit useful couplings: for example, the nonsingular matrix
+\[
+ \begin{bmatrix}1&1\\1&-1\end{bmatrix}
+\]
+can be represented exactly by selecting both its rows and columns. A diagonal-intersection restriction permits only one pair from this block and cannot recover it exactly. Allowing components therefore enlarges the class of interactions that the selected factors can represent.
 
-\subsection{Retaining previous selections through rank updates}
-An interpolative decomposition (ID) expresses a matrix through selected original columns and interpolation coefficients. We maintain
+\subsection{Selection and local updates}
+The implementation sorts the nonzeros of $A$ by decreasing absolute value. For each candidate entry $a_{ij}$, it performs the following steps.
+\begin{enumerate}
+\item Skip the entry if row $i$ or column $j$ has already been selected.
+\item Find all existing components touched by nonzeros in $A[i,J]$ or $A[I,j]$. Their union and the proposed pair form one candidate component.
+\item Reject the pair if this component would contain more than $b$ positions. Otherwise update its QR factorization and check numerical rank.
+\item Accept the pair when the updated component is numerically nonsingular. Keep every previously selected index and replace the touched components by their union.
+\end{enumerate}
+After every $b$ accepted pairs, the algorithm evaluates the error bound derived below. It stops when this bound is at most $\varepsilon\norm A_F$, or when the specified block cap is reached. If the entry scan cannot complete another block, it returns the last complete output and records the deficient update.
+
+To update a component, first assemble the existing touched factors $W_0=Q_0T_0$. The enlarged intersection is
 \begin{equation}
- M=M[:,J]X=Y M[I,:],\qquad
- X[:,J]=I_r,\quad Y[I,:]=I_r,
- \label{eq:ids}
+ W_+=\begin{bmatrix}W_0&u\\v&a_{ij}\end{bmatrix},\qquad
+ \begin{bmatrix}Q_0^T&0\\0&1\end{bmatrix}W_+
+ =\begin{bmatrix}T_0&Q_0^Tu\\v&a_{ij}\end{bmatrix}.
+ \label{eq:border}
 \end{equation}
-where $r=|I|=|J|$ and $I_r$ is the identity matrix. These identities describe the exact-arithmetic construction; numerical defects enter the stopping bound below.
+Givens rotations eliminate the new bottom row below the diagonal. This updates the factorization with quadratic work in the component size. Existing factors outside the touched components are reused.
 
-Adding $b$ covered positions changes $M$ by a matrix of rank at most $b$. Newly covered rows contribute rank-one row updates; newly covered columns contribute rank-one column updates outside those rows. Write the combined update as $M'=M+LV$, with $L$ having $b$ columns.
+The numerical rank rule is
+\[
+ \min_i |(T_+)_{ii}|>
+ \dim(T_+)\,\epsilon_{\rm mach}\norm{T_+}_{\infty},
+\]
+where $\epsilon_{\rm mach}$ is MATLAB's double-precision \texttt{eps}. This rule rejects small pivots relative to the factor scale. It does not provide a uniform condition-number bound. The final block factors assemble into $W=QT$, and the output represents Equation~\eqref{eq:cur} as $C\bigl(T^{-1}(Q^TR)\bigr)$.
 
+\section{From component structure to an error bound}
+Ordering selected rows and columns first gives
+\begin{equation}
+ A=\begin{bmatrix}W&F\\B&H\end{bmatrix},\qquad
+ \widehat A=\begin{bmatrix}W\\B\end{bmatrix}W^{-1}
+             \begin{bmatrix}W&F\end{bmatrix}
+ =\begin{bmatrix}W&F\\B&BW^{-1}F\end{bmatrix}.
+ \label{eq:residual}
+\end{equation}
+Thus the selected rows and columns are reproduced exactly in exact arithmetic. The remaining error is the Schur complement $H-BW^{-1}F$. The unselected entries $H$ alone cannot determine the error: coupling through $W$ also contributes. Components make that contribution separable for a computable upper bound.
+
+\Needspace{16\baselineskip}
 \begin{proposition}
-If Equation~\eqref{eq:ids} holds and $\rank(M'-M)\leq b$, the existing column indices $J$ can be extended by at most $b$ indices to span $M'$. The analogous statement holds for rows.
+Let $I,J$ contain $r>0$ distinct indices each, and suppose $W=A[I,J]$ has nonsingular square diagonal blocks $W_1,\ldots,W_k$ after a common permutation of the selected pair positions. Let $B_\ell$ be the columns of $B$ and $F_\ell$ the rows of $F$ belonging to component $\ell$. Then
+\begin{equation}
+ \norm{A-CW^{-1}R}_F
+ \leq \underbrace{\norm H_F+
+       \sum_{\ell=1}^k\norm{B_\ell W_\ell^{-1}F_\ell}_F}_{\beta}.
+ \label{eq:bound}
+\end{equation}
+The approximation has rank $r$.
 \end{proposition}
 \begin{proof}
-Using $M=M[:,J]X$ gives
-\[
- Z=M'-M'[:,J]X=L\bigl(V-V[:,J]X\bigr),
-\]
-so $\rank(Z)\leq b$. Choose at most $b$ columns indexed by $K$ that span $Z$, and write $Z=Z[:,K]T$. Since $Z[:,K]=M'[:,K]-M'[:,J]X[:,K]$,
-\[
- M'=M'[:,J]\bigl(X-X[:,K]T\bigr)+M'[:,K]T.
-\]
-Thus $J\cup K$ spans $M'$ and retains every old index. Apply the same argument to the transpose for the row statement.
+Equation~\eqref{eq:residual} gives
+$\norm{A-CW^{-1}R}_F=\norm{H-BW^{-1}F}_F$.
+Block diagonality implies
+$BW^{-1}F=\sum_\ell B_\ell W_\ell^{-1}F_\ell$.
+The triangle inequality yields Equation~\eqref{eq:bound}. The product has rank at most $r$, while its selected submatrix is the nonsingular $r\times r$ matrix $W$. Its rank is therefore exactly $r$.
 \end{proof}
 
-The implementation computes a thin QR factorization $L=Q_L R_L$ on its active rows. It then applies column-pivoted QR to
+The bound supplies a sufficient stopping test, $\beta\leq\varepsilon\norm A_F$. It can exceed the true error because it discards cancellation between $H$ and the component corrections, and among the corrections themselves. Consequently, reaching the test can require more selected indices than reaching the actual error target.
+
+\subsection{Evaluating corrections through small factors}
+The exterior panels can be tall or wide. Write reduced QR factorizations
 \[
- R_L\bigl(V-V[:,J]X\bigr)
+ B_\ell=Q_B R_B,\qquad F_\ell^T=Q_F R_F.
 \]
-restricted to its active columns. This panel has at most $b$ rows. Its selected pivots and coefficients update $J,X$ using the proof above. The transposed construction updates $I,Y$. Interpolation coefficients are retained sparsely.
-
-Our prototype requires each update to supply exactly $b=250$ new independent row and column indices. If either residual update has smaller numerical rank, it reports a deficient block and terminates without certification. This requirement of full-rank blocks defines the implemented method's domain. Every block in the c-67 run supplied 250 new indices in each direction.
-
-\section{Controlling the error of CUR for the original matrix}
-A small uncovered norm $\delta$ describes $M$, while the requested approximation uses columns and rows of $A$. Interpolation coefficients determine how perturbing $M$ to $A$ affects those spaces. Define
-\begin{align}
- e_C&=\norm{M-M[:,J]X}_F,&
- \alpha_C&=\sqrt{1+\norm{X[:,J^c]}_2^2},\\
- e_R&=\norm{M-YM[I,:]}_F,&
- \alpha_R&=\sqrt{1+\norm{Y[I^c,:]}_2^2}.
-\end{align}
-The quantities $e_C,e_R$ account for the accumulated numerical interpolation defects.
-
-\begin{proposition}
-Assume $X[:,J]=I_r$ and $Y[I,:]=I_r$. For $C=A[:,J]$ and $R=A[I,:]$, the projection CUR in Equation~\eqref{eq:projection} satisfies
+After omitting zero exterior rows, the $Q$ factors have orthonormal columns; $R_B,R_F$ can be rectangular and rank deficient. Frobenius-norm invariance gives
 \begin{equation}
- \norm{A-CU_*R}_F
- \leq\sqrt{(e_C+\delta\alpha_C)^2+(e_R+\delta\alpha_R)^2}.
- \label{eq:certificate}
+ \norm{B_\ell W_\ell^{-1}F_\ell}_F
+ =\norm{R_B W_\ell^{-1}R_F^T}_F
+ =\norm{R_B T_\ell^{-1}Q_\ell^T R_F^T}_F.
+ \label{eq:smallnorm}
 \end{equation}
-\end{proposition}
-\begin{proof}
-Set $E=A-M$. Then
-\[
- A-CX=\bigl(M-M[:,J]X\bigr)+E-E[:,J]X.
-\]
-The second term is zero in columns $J$. On the remaining columns it equals $E[:,J^c]-E[:,J]X[:,J^c]$, whose norm is at most $\delta\alpha_C$. Orthogonal projection minimizes the column-space approximation error, so
-\[
- \norm{(I-\Pi_C)A}_F\leq e_C+\delta\alpha_C.
-\]
-The row argument gives $\norm{A(I-\Pi_R)}_F\leq e_R+\delta\alpha_R$. Finally, the two terms in
-\[
- A-\Pi_C A\Pi_R=(I-\Pi_C)A+\Pi_C A(I-\Pi_R)
-\]
-are orthogonal in the Frobenius inner product. Squaring their norms and using that projection is contractive proves Equation~\eqref{eq:certificate}.
-\end{proof}
+If $X=R_BW_\ell^{-1}R_F^T$, then
+$\norm{Q_BXQ_F^T}_F^2=\operatorname{tr}(Q_FX^TQ_B^TQ_BXQ_F^T)=\operatorname{tr}(X^TX)$.
+This proves the first equality even when an exterior panel is rank deficient. A zero panel contributes zero. For a singleton component with entry $w$, the correction reduces to $\norm{B_\ell}_2\norm{F_\ell}_2/|w|$.
 
-At each completed block, we use Frobenius norms of the interpolation coefficients outside the selected indices as upper bounds for their spectral norms. The resulting preliminary bound is
-\begin{equation}
- \delta\sqrt{2+\norm{X[:,J^c]}_F^2+\norm{Y[I^c,:]}_F^2}.
- \label{eq:cheapbound}
-\end{equation}
-When this quantity is below $\varepsilon\norm A_F$, the implementation directly forms the sparse covered matrix, measures $e_C,e_R$, and checks Equation~\eqref{eq:certificate} with those Frobenius upper bounds. The final core is constructed after this corrected bound passes.
+An unchanged component keeps its correction norm across later selections. Indeed, a new pair that does not touch it satisfies $A[i,J_\ell]=0$ and $A[I_\ell,j]=0$. Removing the new selected row and column from its exterior panels removes only zeros. Only newly formed or merged components require reevaluation.
 
-For full-rank selected factors, the implementation evaluates $U_*$ through the two Gram systems
-\[
- (C^TC)U_*(RR^T)=C^TAR^T.
-\]
-Columns of $C$ and rows of $R$ are normalized before Cholesky factorization, and the scaling is restored in $U_*$. A failed Cholesky factorization returns failure. The bound is an exact-arithmetic inequality evaluated in double precision; the final numerical output is checked against the original matrix with the authors' independent error routines.
+These identities hold in exact arithmetic. The implementation uses double-precision QR and norm computations, and the final approximation is also evaluated by the original authors' residual routines. Small validation cases check the factorization identity, local correction norms, nested selections, singular-border rejection, and incomplete-block handling.
 
-The complete construction consists of sparse energy updates, small residual-panel QR factorizations, interpolation updates, the stopping test, and one final projection core. Its cost depends on the active supports and the growth of the interpolation coefficients. The residual panels have at most $b$ rows, but their width can grow. The dense Gram factorizations and core solves require cubic work in the number of selected indices. All these operations are included in the construction timer.
+\subsection{Work and applicability}
+Let $z=\operatorname{nnz}(A)$. Sorting costs $O(z\log z)$, and sparse adjacency searches determine which components a proposed pair touches. A factor update for a component of size $s$ costs $O(s^2)$. Accepted updates therefore cost at most $O(rb^2)$; rejected rank tests add work according to the tested candidate sizes. Capacity rejection occurs before factorization.
 
-\section{Experiment on the published c-67 task}
-\subsection{Protocol}
-We use the original c-67 matrix, tolerance $0.01$, and block size 250 from IterativeCUR, Section 5.1\cite{iterativecur}. Baselines use the authors' source\cite{iterativecurcode}, pinned to commit \texttt{847cdff7eed5968ebd499d14da68bdc2b91cd6de}. SVDSketch is an adaptive randomized SVD method; s-LUPP uses LU pivoting on a random sketch; IterativeCUR reuses a small sketch as its selected subsets grow. Following the authors' script, s-LUPP receives the count returned by the first SVDSketch call. Baseline algorithms and stopping rules are unchanged.
+A correction check on a component of size $s$ with $p$ active exterior rows and $q$ active exterior columns costs at most $O((p+q)s^2+s^3)$ for local dense QR and solves, in addition to sparse panel access. Each full stopping check also measures $\norm H_F$. This cost depends on exterior support and how often components merge. It is not determined by component size alone.
 
-The local environment is MATLAB R2023b Update 6 with eight computational threads; the paper reports R2025a on its own hardware. The original default cap is 77 blocks, also used by our constructor. Baselines have ten calls per method. Our deterministic constructor also has ten calls: the initial run and nine repetitions of the unchanged implementation. Seed 3 is retained in the driver but unused by its selection. The baseline stream starts at seed 3; the installed SVDSketch resets its local stream on each call, so these repetitions are timing observations rather than ten independent random realizations for every method.
+The logical local factors contain $O(\sum_\ell s_\ell^2)\leq O(rb)$ entries. With these factors, applying $\widehat A$ costs $O(\operatorname{nnz}(C)+\operatorname{nnz}(R)+\sum_\ell s_\ell^2)$. The current MATLAB implementation reserves additional sparse capacity when assembling $Q,T$, so these operation and representation bounds are not measurements of peak memory.
 
-\subsection{Accuracy and construction time}
+The selection rule is most useful when informative entries can be included in small nonsingular components. A candidate can merge several components beyond the size limit, or make the enlarged intersection singular. Such candidates are rejected, and the scan can end before the requested output size is reached. Low numerical rank by itself does not guarantee that the component constraint admits a desired output.
+
+\section{Experiments on published sparse benchmarks}
+\subsection{Inputs and protocol}
+We use the original author matrices from the IterativeCUR experiments \cite{iterativecur,iterativecurcode}. Table~\ref{tab:inputs} gives their dimensions and application origins as recorded in SuiteSparse \cite{suitesparse,g7source,bayersource}. G7Jac200 is the Jacobian from CEPII's G7marmotte overlapping-generations economic model. Bayer01 comes from chemical process simulation, and c-67 from nonlinear optimization.
+
 \begin{table}[htbp]
 \centering
-\caption{Published c-67 task: relative tolerance $0.01$, block size 250. Values are medians of ten calls per method. Size means SVD components or selected CUR rows and columns.}
-\label{tab:results}
-\begin{tabular}{lrrrr}
+\caption{Input matrices and published experiment settings. The dimension is the size of each square matrix.}
+\label{tab:inputs}
+\begin{tabular}{lrrll}
 \toprule
-Method & Size & Time (s) & Relative error & Calls\\
+Matrix & Dimension & Nonzeros & Task & Threshold\\
 \midrule
-SVDSketch & 1500 & 101.636 & $4.6868\times10^{-4}$ & 10\\
-s-LUPP & 1500 & 14.857 & $4.6691\times10^{-4}$ & 10\\
-IterativeCUR & 1500 & 10.460 & $4.6667\times10^{-4}$ & 10\\
-Coverage construction & 1500 & 3.048 & $5.1429\times10^{-4}$ & 10\\
+c-67 & 57,975 & 530,229 & Adaptive & $10^{-2}$\\
+G7Jac200 & 59,310 & 717,620 & Rank 500 & $3\times10^{-7}$\\
+Bayer01 & 57,735 & 275,094 & Rank 500 & $2\times10^{-7}$\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The coverage construction completes six nested blocks and returns 1500 distinct rows and 1500 distinct columns. Its corrected relative error bound is $0.0060477$, and the author evaluator measures actual relative error $0.000514293$. All ten calls return identical index sets and attain the target. Construction times range from 2.746 to 3.346 seconds, with median 3.048 seconds. The ratio of median construction times against IterativeCUR is 3.432, with a 10.2\% larger attained error. Both methods satisfy the same requested tolerance and return the same number of rows and columns.
+SVDSketch, IterativeCUR, and our method use block size 250; s-LUPP constructs an approximation at the specified output size. The adaptive c-67 task follows Section~5.1 of IterativeCUR; its original default cap is 77 blocks. The rank-500 tasks follow Section~5.2 and use a two-block cap with the authors' corresponding thresholds. A fixed-rank output is evaluated even when its threshold is unmet. The unchanged G7Jac200 data have dimension 59,310; the paper's Table~3 prints 57,310.
 
-Construction time includes coverage selection, every ID update, accumulated-defect evaluation, the final Gram/core computations, factor extraction, and saving the interpolation record. The original evaluator measures full approximation error after the construction timer for every method. Including that evaluation, the ten candidate trials take 765.708 seconds in total. Table~\ref{tab:results} compares construction times.
+The baselines are MATLAB SVDSketch, sketched LU with partial pivoting (s-LUPP), and IterativeCUR with LU selection. We use the reference implementation at commit \texttt{847cdff7}. On c-67, the authors' script assigns s-LUPP the rank returned by the first SVDSketch call. Baseline algorithms, thresholds, and error evaluators are unchanged. The local environment is MATLAB R2023b Update~6 with eight computational threads and the driver random stream initialized with seed~3. Moving script-local functions to the end of one author script provides R2023b compatibility without changing those functions.
+
+Construction time includes entry sorting, pair selection, factor updates, stopping checks, factor extraction, constructor logging, and saving the constructor record before the wrapper returns. The original \texttt{decomp\_test} and \texttt{BigNorm} routines evaluate actual relative Frobenius error after the construction timer. Matrix loading and final error evaluation are outside the reported construction times for every method.
+
+We run the same deterministic component constructor five times on each matrix. Baselines have ten calls per method on c-67 and five on both G7Jac200 and Bayer01. Each batch starts its random stream at seed~3; these are repeated calls, not independent-seed experiments. The candidate returns identical selected indices, bounds, and errors across its five calls on each matrix. Table~\ref{tab:results} reports the median and full observed range of construction times, retaining every call in each batch.
+
+\Needspace{24\baselineskip}
+\subsection{Construction time and attained accuracy}
+\begin{table}[H]
+\centering
+\caption{Construction results over repeated calls. Time is reported as median and minimum--maximum range; error is the median actual relative Frobenius error. All calls return 1500 components or selected pairs on c-67 and 500 on G7Jac200 and Bayer01.}
+\label{tab:results}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrr}
+\toprule
+Matrix & Method & Median (s) & Range (s) & Error & Calls\\
+\midrule
+c-67 & SVDSketch & 101.636 & 99.846--104.115 & $4.6868\!\times\!10^{-4}$ & 10\\
+ & s-LUPP & 14.857 & 13.681--16.081 & $4.6691\!\times\!10^{-4}$ & 10\\
+ & IterativeCUR & 10.460 & 9.723--11.211 & $4.6667\!\times\!10^{-4}$ & 10\\
+ & Component CUR & 2.630 & 2.450--3.776 & $4.6548\!\times\!10^{-4}$ & 5\\
+\midrule
+G7Jac200 & SVDSketch & 23.357 & 22.791--23.881 & 0.153524 & 5\\
+ & s-LUPP & 4.269 & 3.859--4.556 & 0.174904 & 5\\
+ & IterativeCUR & 3.949 & 3.806--4.039 & 0.172876 & 5\\
+ & Component CUR & 1.129 & 1.006--2.851 & 0.173260 & 5\\
+\midrule
+Bayer01 & SVDSketch & 23.206 & 21.584--23.926 & $7.7652\!\times\!10^{-4}$ & 5\\
+ & s-LUPP & 4.842 & 4.313--5.601 & $7.5949\!\times\!10^{-4}$ & 5\\
+ & IterativeCUR & 4.314 & 4.137--4.869 & $7.6041\!\times\!10^{-4}$ & 5\\
+ & Component CUR & 1.020 & 0.902--1.615 & $7.5389\!\times\!10^{-4}$ & 5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On c-67, the construction returns 1500 pairs and attains the requested tolerance in every call. Its median time of 2.630 seconds gives a speedup of 3.98 relative to IterativeCUR, with an attained error 0.26\% below the IterativeCUR median. On Bayer01, it returns 500 pairs with median construction time 1.020 seconds and error $7.5389\times10^{-4}$, compared with IterativeCUR medians of 4.314 seconds and $7.6041\times10^{-4}$.
+
+On G7Jac200, Component CUR has median construction time 1.129 seconds versus 3.949 seconds for IterativeCUR, while its error is 0.22\% above the IterativeCUR median. IterativeCUR errors range from 0.171580 to 0.175205 across its five calls; the deterministic component result is 0.173260. SVDSketch attains the smallest error, 0.153524, at a median time of 23.357 seconds. Thus the observed construction-time reduction preserves similar CUR accuracy, while SVD gives a more accurate rank-500 approximation on this matrix. All four methods reach the fixed-rank cap before attaining the specified thresholds on both G7Jac200 and Bayer01.
+
+Construction times vary across repeated calls. Component CUR ranges from 2.450 to 3.776 seconds on c-67, 1.006 to 2.851 seconds on G7Jac200, and 0.902 to 1.615 seconds on Bayer01. The first call is the slowest of the five on each matrix and is included in every reported median and range.
+
+\subsection{Component structure and the stopping test}
+\begin{table}[htbp]
+\centering
+\caption{Structure of the selected intersection and the computed final relative error bound $\beta/\norm A_F$.}
+\label{tab:structure}
+\begin{tabular}{lrrrr}
+\toprule
+Matrix & Selected pairs & Components & Largest size & Bound\\
+\midrule
+c-67 & 1500 & 1183 & 225 & 0.00216149\\
+G7Jac200 & 500 & 356 & 124 & 0.428909\\
+Bayer01 & 500 & 500 & 1 & 0.000753891\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The selected intersections have many independent components (Table~\ref{tab:structure}). Bayer01 produces a diagonal intersection; c-67 and G7Jac200 contain coupled blocks. Across all five calls on each matrix, the largest component stays below the capacity 250, and no candidate is rejected by the capacity check. The capacity constraint is inactive on these examples, so their timings describe the case where the selected components naturally remain small.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.88\linewidth]{../results/iterativecur/coverage-figures/coverage-progress.pdf}
-\caption{Computed relative error bound at six completed blocks. The corrected final bound includes measured accumulated ID defects. Actual CUR error is independently evaluated at the final output.}
+\includegraphics[width=.92\linewidth]{../results/iterativecur/component-figures/component-progress.pdf}
+\caption{Relative error bound at completed blocks of selected pairs. On c-67 it falls from 0.03298 at 1250 pairs to 0.002161 at 1500, crossing the requested threshold 0.01. Final actual errors are evaluated independently; intermediate bound values are not actual residual measurements.}
 \label{fig:progress}
 \end{figure}
 
-\subsection{What the selected structure explains}
-The final cover consists of 1334 row positions and 166 column positions. Its uncovered relative norm is $0.0038151$. The Frobenius norms of the column and row interpolation coefficients outside the selected indices are approximately $0.7161$ and $4.02\times10^{-14}$, yielding the bound in Figure~\ref{fig:progress}. Accumulated column and row ID defects have absolute norms $3.55\times10^{-11}$ and $6.18\times10^{-26}$, respectively. Thus the interpolation remains accurate as the subsets grow.
+The c-67 stopping test passes after six blocks, with bound 0.00216149 and actual error 0.000465480. On Bayer01 the bound is close to the actual error. On G7Jac200 it is 0.428909 versus actual error 0.173260, showing the conservatism of summing component correction norms. The difference follows from the triangle inequality in Equation~\eqref{eq:bound}; the bound controls stopping without predicting the exact error.
 
-The retained column and row interpolation matrices contain 7727 and 1749 nonzeros. The final $C,R$ each contain 4315 nonzeros. The implementation stores a dense $1500\times1500$ coupling matrix, containing 2.25 million values, compared with 530,229 nonzeros in $A$. Its measured advantage is construction speed; this representation does not reduce storage on c-67.
+\section{Relation to existing CUR methods}
+CUR and interpolative decompositions retain original coordinates and support sparse matrix approximation \cite{cur,voronin}. Sparse LU with row and column tournament pivoting uses sparse structure and rank-revealing selection to construct low-rank approximations \cite{lucrtp}. These methods provide an established setting for exploiting structure during selection.
 
-The method is suited to matrices whose energy is concentrated on a small union of rows and columns and whose interpolation coefficients remain controlled. Numerical low rank alone does not imply this structural condition. The implementation also rejects deficient updates: an all-ones matrix has rank one and cannot supply a two-index independent update.
+Ekenta and Gu \cite{ekentaGuSparseCUR} initialize selected rows and columns through sparse LU, improve their selection using spectrum-revealing pivoting, and construct the final approximation through orthogonal projections and a small SVD. Their selection combines sparsity control with exchanges that increase the volume of the selected intersection. Our method appends row--column pairs subject to a bound on the connected-component sizes of their intersection. The resulting block structure permits separate local factorizations and evaluation of a componentwise residual bound for $CW^{-1}R$.
 
-\section{Relation to existing work}
-CUR represents a matrix through original columns and rows\cite{cur}. ID-to-CUR constructions and least-squares coupling matrices\cite{voronin}, together with perturbation bounds\cite{hamm}, provide tools for selecting subsets and analyzing their accuracy. Methods for sparse inputs include LU with row and column tournament pivoting\cite{lucrtp} and Compact Matrix Decomposition (CMD), which uses norm-weighted sampling and combines repeated samples through rescaling\cite{cmd}. Robust blockwise random pivoting (RBRP) builds an adaptive ID by sampling projection residuals and applying local pivoted QR\cite{rbrp}. Randomly pivoted LU (RPLU) samples squared Schur-complement entries and maintains a CUR approximation through an updated intersection inverse\cite{rplu}. IterativeCUR selects indices using a recycled residual sketch\cite{iterativecur}.
+IterativeCUR constructs a Gaussian sketch once and repeatedly updates the sketch of the approximation residual \cite{iterativecur}. New columns are selected from this residual sketch, and corresponding residual columns guide row selection. Its recycled sketch supports rank adaptation and probabilistic error control with few applications of the original matrix. Our construction instead examines original nonzero entries and constrains the connected components of their selected intersection. Its stopping rule follows from the component decomposition of the Schur residual.
 
-Our method combines joint row--column energy coverage, incremental IDs, and error-controlled projection CUR. Coverage constructs a sparse matrix whose rank and approximation error follow directly from the selected rows and columns. Its low-rank updates extend both IDs while retaining previous indices. Equation~\eqref{eq:certificate} then transfers the measured coverage error and interpolation defects to the final approximation formed from original-matrix factors. This construction uses the concentration of input entry energy to guide selection and determine when the requested accuracy has been reached.
+The contribution studied here is the combination of component-constrained pair selection, incremental local QR updates, and the component error bound. The block inverse identity, QR updates, and triangle inequality are standard tools. Their combination supplies an executable construction whose local factor sizes and stopping condition can be analyzed together. The three benchmark examples test this construction against the original IterativeCUR baselines.
 
 \section{Conclusion}
-Sparse entry coverage can guide the construction of a tolerance-controlled CUR approximation. A covered matrix has a directly measurable error and a rank bound determined by its covered rows and columns. Incremental IDs preserve previous selections, while a projection bound transfers the coverage error to the original-matrix factors. On c-67, the implementation reaches the requested tolerance with 1500 rows and columns with median construction time 3.048 seconds across ten calls, compared with the original IterativeCUR median of 10.460 seconds. The construction exploits concentrated entry energy and controlled interpolation to obtain this observed advantage.
+Selecting original rows and columns with small connected intersection components yields a locally factored CUR representation. The Schur-complement identity connects that representation to an error bound computable from local exterior panels. On three published sparse benchmarks, the current implementation constructs approximations with similar CUR errors and median construction speedups of 3.50--4.23 relative to IterativeCUR. These repeated-call results identify small selected components as a useful structure for direct sparse-entry selection and motivate broader study of its accuracy and rank efficiency.
 
-\paragraph{Software and assistance.}
-The implementation, frozen author code, source hashes, MATLAB outputs, and independent residual checks are retained in the project repository. OpenAI Codex assisted with literature review, algorithm implementation, derivations, verification, and document preparation. Baselines use the cited authors' software and dataset.
+\paragraph{Software and AI assistance.}
+The project retains the implementation, author-code source hashes, matrix checksums, experiment settings, and MATLAB outputs. Baselines and their error evaluators use the cited IterativeCUR software. OpenAI Codex assisted with literature review, implementation, mathematical derivations, validation, and document preparation.
 
 \begin{thebibliography}{10}
+\small\setlength{\itemsep}{3pt}
+\bibitem{ekentaGuSparseCUR} O. Ekenta and M. Gu. \emph{Spectrum-Revealing CUR Decomposition for Sparse Matrices}. Author-hosted manuscript. \url{https://math.berkeley.edu/~oekenta/Spectrum_Revealing_CUR__MLDM_.pdf}.
 \bibitem{iterativecur} N. Pritchard, T. Park, Y. Nakatsukasa, and P.-G. Martinsson. \emph{IterativeCUR: Large Rank-Adaptive Approximation From a Small Recycled Sketch}. arXiv:2509.21963, version 2, 2026. \url{https://arxiv.org/abs/2509.21963v2}.
 \bibitem{iterativecurcode} N. Pritchard and collaborators. \emph{IterativeCUR reference implementation}. \url{https://github.com/nathanielpritchard/IterativeCUR_code}.
 \bibitem{cur} M. W. Mahoney and P. Drineas. CUR matrix decompositions for improved data analysis. \emph{PNAS}, 106(3):697--702, 2009.
 \bibitem{suitesparse} SuiteSparse Matrix Collection. \emph{Schenk\_IBMNA/c-67}. \url{https://sparse.tamu.edu/Schenk_IBMNA/c-67}.
+\bibitem{g7source} SuiteSparse Matrix Collection. \emph{Hollinger/g7jac200}. \url{https://sparse.tamu.edu/Hollinger/g7jac200}.
+\bibitem{bayersource} SuiteSparse Matrix Collection. \emph{Grund/bayer01}. \url{https://sparse.tamu.edu/Grund/bayer01}.
 \bibitem{voronin} S. Voronin and P.-G. Martinsson. Efficient algorithms for CUR and interpolative matrix decompositions. \emph{Advances in Computational Mathematics}, 43:495--516, 2017. \url{https://doi.org/10.1007/s10444-016-9494-8}.
-\bibitem{hamm} K. Hamm and L. Huang. \emph{Perturbations of CUR Decompositions}. arXiv:1908.08101, version 2, 2020. \url{https://arxiv.org/abs/1908.08101v2}.
 \bibitem{lucrtp} L. Grigori, S. Cayrols, and J. Demmel. \emph{Low Rank Approximation of a Sparse Matrix Based on LU Factorization with Column and Row Tournament Pivoting}. UC Berkeley Technical Report EECS-2016-122, 2016. \url{https://www2.eecs.berkeley.edu/Pubs/TechRpts/2016/EECS-2016-122.html}.
-\bibitem{cmd} J. Sun, Y. Xie, H. Zhang, and C. Faloutsos. Less is more: Compact matrix decomposition for large sparse graphs. \emph{Proceedings of the 2007 SIAM International Conference on Data Mining}, pp. 366--377, 2007. \url{https://doi.org/10.1137/1.9781611972771.33}.
-\bibitem{rbrp} Y. Dong, C. Chen, P.-G. Martinsson, and K. Pearce. \emph{Robust Blockwise Random Pivoting: Fast and Accurate Adaptive Interpolative Decomposition}. arXiv:2309.16002, version 5, 2024. \url{https://arxiv.org/abs/2309.16002v5}.
-\bibitem{rplu} M. A. Gilles and H. Wilber. \emph{Low-Rank Approximation by Randomly Pivoted LU}. arXiv:2601.22344, 2026. \url{https://arxiv.org/abs/2601.22344}.
 \end{thebibliography}
 \end{document}

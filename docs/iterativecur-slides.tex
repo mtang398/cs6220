@@ -6,7 +6,8 @@
 \definecolor{muted}{HTML}{60717C}
 \definecolor{teal}{HTML}{007F78}
 \definecolor{wash}{HTML}{EDF4F5}
-\definecolor{warm}{HTML}{C87531}
+\definecolor{warm}{HTML}{B86728}
+\definecolor{blueblock}{HTML}{356DA5}
 \setbeamercolor{normal text}{fg=ink,bg=white}
 \setbeamercolor{frametitle}{fg=ink,bg=white}
 \setbeamercolor{structure}{fg=teal}
@@ -17,146 +18,165 @@
 \setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/\inserttotalframenumber}\hspace{.65cm}\vspace{.15cm}}
 \newcommand{\source}[1]{\par\vspace{.08cm}{\fontsize{7}{8}\selectfont\color{muted}#1\par}}
 \newcommand{\takeaway}[1]{\vspace{.12cm}\begin{beamercolorbox}[sep=7pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
-\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/coverage-figures/#1.pdf}}
-\title{Rank-Adaptive CUR from Sparse Matrix Structure}
+\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/component-figures/#1.pdf}}
+\title{CUR with Small Connected Components}
 \author{CS 6220 Course Project}
 \date{Fall 2026}
 \begin{document}
-\begin{frame}{Select original rows and columns to a prescribed accuracy}
+
+\begin{frame}[plain]
+\vspace{.35cm}
+{\color{teal}\large CS 6220 \enspace Data-sparse Matrix Computations}\par
+\vspace{.65cm}
+{\fontsize{29}{34}\selectfont\bfseries CUR with Small\\Connected Components\par}
+\vspace{.4cm}
+{\large Fast approximation of sparse matrices\\through structured row and column selection.\par}
+\vspace{.6cm}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[muted!50,fill=wash] (0,0) rectangle (3,1.25);
+\node[align=center] at (1.5,.63) {Select original\\rows and columns};
+\draw[->,thick,muted] (3.25,.63) -- (4.15,.63);
+\draw[muted!60] (4.4,0) rectangle (5.65,1.25);
+\fill[teal!65] (4.4,.75) rectangle (4.9,1.25);
+\fill[blueblock!60] (4.9,.35) rectangle (5.3,.75);
+\fill[warm!60] (5.3,0) rectangle (5.65,.35);
+\node[anchor=west] at (6,.63) {Solve independent small systems};
+\end{tikzpicture}
+\end{center}
+\vfill
+{\color{muted}\small Course project \hfill Fall 2026}
+\end{frame}
+
+\begin{frame}{Row and column choices also determine the work}
+\small Select original rows $I$ and columns $J$ of a sparse matrix $A$.
+\medskip
 \[
- \underbrace{A}_{\text{input matrix}}\ \approx\
- \underbrace{C}_{\text{columns of }A}\qquad
- \underbrace{U}_{\text{coefficient matrix}}\qquad
- \underbrace{R}_{\text{rows of }A}
+\widehat A=\underbrace{C}_{\text{columns}}\,
+\underbrace{W^{-1}}_{\text{solve}}\,
+\underbrace{R}_{\text{rows}},\qquad W=A[I,J].
 \]
-\vspace{.08cm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.47\linewidth}
-\textbf{A real sparse problem}\par\medskip
-\small c-67: a matrix from nonlinear optimization\par\smallskip
-$57{,}975\times57{,}975$\par\smallskip
-530,229 nonzero entries
+\vspace{.12cm}\textbf{The accuracy requirement}\par
+\[e=\frac{\|A-\widehat A\|_F}{\|A\|_F}\]
+\small Row and column selection determines both approximation quality and the interactions inside $W$.
 \end{column}
 \begin{column}{.49\linewidth}
-\textbf{Accuracy target: $\varepsilon=0.01$}\par
-\[\frac{\|A-CUR\|_F}{\|A\|_F}\leq\varepsilon\]
-\small Frobenius norm: square root of the sum of squared entries.\par\smallskip
-Grow the subsets until the target is met.
+\vspace{.12cm}\textbf{Our selection objective}\par\medskip
+\small Capture the important entries while keeping $W$ easy to factor and solve.
 \end{column}
 \end{columns}
-\takeaway{Construct an accurate CUR while keeping selection inexpensive.}
-\source{SuiteSparse: Schenk\_IBMNA/c-67. Published experiment: Pritchard et al., IterativeCUR, \S5.1 (2026).}
+\takeaway{Can small independent blocks provide both fast construction and accurate approximation?}
+\source{Frobenius norm: square root of the sum of squared entries. Benchmarks: c-67, G7Jac200, Bayer01 from SuiteSparse and Pritchard et al., IterativeCUR.}
 \end{frame}
 
-\begin{frame}{Sparse input can produce a dense selection sketch}
-\small IterativeCUR multiplies by a Gaussian random matrix $S$, then recycles $SA$ to select from the residual.
+\begin{frame}{Our idea: factor connected components independently}
+\small Off-diagonal nonzeros of $W$ connect selected row--column pairs.\\
+Group connected pairs into $k$ independent blocks: $W_1,\ldots,W_k$.
+\par\smallskip
+{\centering\includegraphics[width=.78\linewidth]{../results/iterativecur/component-figures/component-core.pdf}\par}
+\takeaway{Largest observed blocks: 225 on c-67, 124 on G7Jac200, and 1 on Bayer01.}
+\end{frame}
+
+\begin{frame}{Grow the approximation without growing every block}
+\small Consider nonzero entries in decreasing magnitude. Each accepted entry adds one unused row and one unused column.
+\vspace{.25cm}
 \begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm]
-\draw[fill=wash,draw=muted!60] (0,0) rectangle (2.2,2.2);
-\foreach \x in {.2,.45,.7,.95,1.2,1.45,1.7,1.95}{\fill[teal] (\x,2.2-\x) circle (.045);}
-\foreach \x/\y in {.3/.8,.6/1.8,1.1/.4,1.7/1.2,.9/1.5,1.9/.5}{\fill[ink] (\x,\y) circle (.035);}
-\node at (1.1,2.55) {$A$: sparse};
-\node[font=\small] at (1.1,-.4) {530,229 nonzeros};
-\draw[->,thick,muted] (2.7,1.1) -- (4.1,1.1) node[midway,above] {$S$};
-\draw[fill=teal!25,draw=teal] (4.6,.65) rectangle (8.6,1.55);
-\node at (6.6,2.55) {$SA$: dense};
-\node[font=\small] at (6.6,1.1) {$275\times57{,}975$};
-\node[font=\small] at (6.6,-.4) {15,943,125 entries};
+\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\small}]
+\node[draw=teal,fill=teal!10,minimum width=2cm,minimum height=.8cm] (a) at (1.1,1.5) {Existing block};
+\node[draw=blueblock,fill=blueblock!10,minimum width=2cm,minimum height=.8cm] (b) at (1.1,-.1) {Existing block};
+\node[circle,draw=warm,fill=warm!15,minimum size=.65cm] (p) at (3.3,.7) {$a_{ij}$};
+\draw[thick,teal] (a.east) -- (p);
+\draw[thick,blueblock] (b.east) -- (p);
+\draw[->,thick,muted] (4,.7) -- (5,.7);
+\node[draw=warm,fill=warm!8,minimum width=2.6cm,minimum height=1.7cm,align=center] at (6.6,.7) {Update local QR\\$W_\ell=Q_\ell T_\ell$};
+\node[draw=muted,fill=wash,minimum width=2.8cm,minimum height=.8cm,align=center] at (10,.7) {Other blocks\\stay unchanged};
+\node[align=center,text width=11cm] at (5.5,-.85) {A merged block of size $s$ needs $O(s^2)$ work for its QR update.};
 \end{tikzpicture}
 \end{center}
-\takeaway{Can the locations and magnitudes of nonzeros guide selection directly?}
-\source{Author implementation: sketch height $\lceil1.1b\rceil$, with block size $b=250$. Diagram is schematic. Pritchard et al. (2026).}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}\small\textbf{Accept a pair}\par
+The merged block is nonsingular and has at most $b$ rows and $b$ columns.
+\end{column}
+\begin{column}{.49\linewidth}\small\textbf{Check progress}\par
+Evaluate the error bound after every $b$ accepted pairs. Here $b=250$.
+\end{column}
+\end{columns}
 \end{frame}
 
-\begin{frame}{Cover large entries with rows and columns}
-\small An entry is covered when its row \emph{or} its column is selected.\par\smallskip
-Choose the row or column with the largest uncovered sum of squared entries.
-\begin{center}\fig{coverage-blocks}{.38}\end{center}
-{\footnotesize\color{muted} Covered rows and columns are reordered first.}
+\begin{frame}{Control the error left between unselected coordinates}
+\small Put selected rows and columns first. $B,F$ connect them to the remaining entries $H$:
+\[
+A=\begin{bmatrix}\color{teal}W&F\\B&H\end{bmatrix},\qquad
+\widehat A=\begin{bmatrix}\color{teal}W&F\\B&BW^{-1}F\end{bmatrix}.
+\]
+\vspace{.1cm}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[muted!50,fill=wash] (0,0) rectangle (4.4,1.5);
+\draw[muted!40] (1,0)--(1,1.5) (0,.85)--(4.4,.85);
+\node at (.5,1.17) {$0$};\node at (.5,.42) {$0$};\node at (2.7,1.17) {$0$};
+\fill[warm!15] (1,0) rectangle (4.4,.85);
+\node at (2.7,.42) {$H-BW^{-1}F$};
+\node[anchor=east] at (-.2,.75) {$A-\widehat A=$};
+\node[anchor=west,text width=5cm,font=\small] at (4.9,.75) {Every selected row and column is reproduced exactly.};
+\end{tikzpicture}
+\end{center}
+\[
+\|A-\widehat A\|_F\leq
+\underbrace{\|H\|_F}_{\text{unselected entries}}
++\underbrace{\sum_{\ell=1}^{k}\|B_\ell W_\ell^{-1}F_\ell\|_F}_{\text{corrections from independent blocks}}.
+\]
+{\small $B_\ell$: columns of $B$ in component $\ell$.\quad $F_\ell$: corresponding rows of $F$.}\par
+\source{Local QR factors give the correction norms without forming the full residual.}
+\end{frame}
+
+\begin{frame}{The error bound gives a stopping rule}
+\small c-67: stop when the bound divided by $\|A\|_F$ falls below $0.01$.
+\par\smallskip
+{\centering\includegraphics[width=.86\linewidth]{../results/iterativecur/component-figures/component-progress.pdf}\par}
+\takeaway{Six additions of 250 pairs reach the target; the final measured error is $4.65\times10^{-4}$.}
+
+\end{frame}
+
+\begin{frame}{Fast construction with similar CUR errors}
+\small Compare construction time and error at matched output sizes:\\1500 on c-67; 500 on G7Jac200 and Bayer01.
+\vspace{.2cm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.49\linewidth}
-\[\operatorname{rank}(M)\leq p+q\]
-\small $p$ covered rows and $q$ covered columns give at most $p+q$ rank-one terms.
-\end{column}
-\begin{column}{.47\linewidth}
-\[\delta=\|E\|_F=\|A-M\|_F\]
-\small The uncovered entries give an explicit approximation error.
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Use the covered matrix to select rows and columns of $A$}
-\small Column-pivoted QR selects up to $p+q$ spanning rows and columns of $M$.\\
-Indices: $I,J$. Interpolation coefficients: $X,Y$.
-\[M=M[:,J]X=Y M[I,:].\]
-\begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm]
-\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=2.5cm,minimum height=1.05cm] (a) at (0,0) {Covered matrix $M$};
-\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=2.1cm,minimum height=1.05cm] (b) at (4,0) {Indices $I,J$};
-\node[draw=teal,fill=wash,rounded corners=2pt,minimum width=3.2cm,minimum height=1.05cm] (c) at (8.3,0) {$C=A[:,J],\ R=A[I,:]$};
-\draw[->,thick,muted] (a) -- (b);
-\draw[->,thick,muted] (b) -- (c) node[midway,below=5pt,font=\scriptsize] {From $A$};
-\end{tikzpicture}
-\end{center}
-\small Choose $U$ by least squares to minimize $\|A-CUR\|_F$.
-\takeaway{Cover: 1334 rows + 166 columns\quad$\longrightarrow$\quad CUR: 1500 rows + 1500 columns.}
-\source{Interpolation selects the indices; the returned factors contain original matrix entries. Least-squares CUR: Voronin--Martinsson (2017).}
-\end{frame}
-
-\begin{frame}{Extend the selection through small matrix factorizations}
-\begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm]
-\draw[fill=wash,draw=teal] (0,0) rectangle (2.2,2.1);
-\node at (1.1,1.05) {$M_{\rm old}$};
-\node at (2.65,1.05) {$+$};
-\draw[fill=teal!25,draw=teal] (3.15,0) rectangle (3.65,2.1);
-\draw[fill=teal!25,draw=teal] (3.9,1.6) rectangle (6.1,2.1);
-\node at (3.4,-.35) {$L$};\node at (5,1.15) {$V$};
-\node[font=\scriptsize] at (3.4,2.4) {250 columns};
-\node[font=\scriptsize] at (5,.65) {250 rows};
-\node at (6.65,1.05) {$=$};
-\draw[fill=wash,draw=teal] (7.2,0) rectangle (9.4,2.1);
-\node at (8.3,1.05) {$M_{\rm new}$};
-\end{tikzpicture}
-\end{center}
-\small Adding 250 covered row/column positions gives $\operatorname{rank}(LV)\leq250$.
-\par\medskip
-Subtract the old interpolation; select new indices by pivoted QR on a residual factor with at most 250 rows. Repeat for row selection.
-\takeaway{Six blocks on c-67: 250 new rows and 250 new columns per block.}
-\source{The rank-update argument guarantees at most 250 necessary additions; each update in this experiment has full rank 250.}
-\end{frame}
-
-\begin{frame}{Connect uncovered energy to the final CUR error}
-\small For exact interpolation,
-\[
- \frac{\|A-CUR\|_F}{\|A\|_F}\leq
- \frac{\delta}{\|A\|_F}\,\sqrt{2+\|X_{\rm off}\|_F^2+\|Y_{\rm off}\|_F^2}.
-\]
-\small ``off'': coefficients for unselected columns and rows.
-\begin{center}\fig{coverage-progress}{.46}\end{center}
-\source{Six completed-block checks. The implemented bound also includes the measured interpolation residuals. Final CUR error is evaluated with the original author code.}
-\end{frame}
-
-\begin{frame}{Faster construction on the published c-67 experiment}
-\small Target $\varepsilon=0.01$; block size 250. Outputs: 1500 SVD components or CUR rows/columns.
-\vspace{.05cm}
-\begin{center}
-\renewcommand{\arraystretch}{1.08}
+\textbf{Construction time}\par\medskip
+\setlength{\tabcolsep}{4pt}
+{\fontsize{10}{12}\selectfont
 \begin{tabular}{lrrr}
 \toprule
-Method & Construction (s) & Relative error & Calls\\
-\midrule
-SVDSketch & 101.636 & $4.687\times10^{-4}$ & 10\\
-s-LUPP & 14.857 & $4.669\times10^{-4}$ & 10\\
-IterativeCUR & 10.460 & $4.667\times10^{-4}$ & 10\\
-\textcolor{teal}{Proposed method} & \textcolor{teal}{3.048} & $5.143\times10^{-4}$ & 10\\
+& c-67 & G7 & Bayer\\
+& (s) & (s) & (s)\\\midrule
+SVDSketch &101.64&23.36&23.21\\
+s-LUPP &14.86&4.27&4.84\\
+IterativeCUR &10.46&3.95&4.31\\
+\textcolor{teal}{Our method} &\textcolor{teal}{2.63}&\textcolor{teal}{1.13}&\textcolor{teal}{1.02}\\
 \bottomrule
-\end{tabular}
-\end{center}
-\small Medians of ten calls per method.
-\par\smallskip\footnotesize SVDSketch: randomized SVD. s-LUPP: LU selection on a random sketch.
-\small 3.43$\times$ observed construction speedup; 10.2\% higher attained error.
-\takeaway{Coverage and incremental interpolation enable accurate CUR construction directly from sparse entries.}
-\source{Comparison with IterativeCUR. All construction operations included; final error evaluation excluded. Pritchard et al. (2026). AI assistance: OpenAI Codex.}
+\end{tabular}}
+\end{column}
+\begin{column}{.49\linewidth}
+\textbf{Relative Frobenius error}\par\medskip
+\setlength{\tabcolsep}{4pt}
+{\fontsize{10}{12}\selectfont
+\begin{tabular}{lrrr}
+\toprule
+& c-67 & G7 & Bayer\\
+& $\times10^{-4}$ && $\times10^{-4}$\\\midrule
+SVDSketch &4.687&.1535&7.765\\
+s-LUPP &4.669&.1749&7.595\\
+IterativeCUR &4.667&.1729&7.604\\
+\textcolor{teal}{Our method} &\textcolor{teal}{4.655}&\textcolor{teal}{.1733}&\textcolor{teal}{7.539}\\
+\bottomrule
+\end{tabular}}
+\end{column}
+\end{columns}
+\vspace{.2cm}
+\takeaway{$3.5$--$4.2\times$ faster construction than IterativeCUR, with similar error.}
+\source{Medians of five calls; c-67 baselines use ten calls. Our method is deterministic. G7 and Bayer use fixed output sizes and do not attain their configured tolerances.}
 \end{frame}
 \end{document}

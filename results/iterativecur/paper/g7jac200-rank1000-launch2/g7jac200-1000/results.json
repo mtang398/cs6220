@@ -1,0 +1,61 @@
+{
+  "expected_tables": 3,
+  "expected_trials_per_table": 1,
+  "tables_complete": true,
+  "tables": [
+    {
+      "file": "curslu_g7jac200_59310_250_0_4.csv",
+      "sha256": "d71064a74e2f627c23e6821fc0ad41a767208590b3878aa97136ddb81eddfa59",
+      "rows": [
+        {
+          "sample": "1",
+          "time": "9.7070431",
+          "n_cols": "1000",
+          "n_rows": "1000",
+          "left_accuracy": "0.0744307258424049",
+          "right_accuracy": "0.0813394457938469",
+          "overall_accuracy": "0.0865710201120434",
+          "method": "LUPP_sketch_cur",
+          "threshold": "3e-07",
+          "mat_label": "g7jac200"
+        }
+      ]
+    },
+    {
+      "file": "iterative_curlu_g7jac200_59310_250_0_4.csv",
+      "sha256": "ceaceee16c84bdff240055254d25c86ce1b795fad21f56bc19ac5ee768f09be0",
+      "rows": [
+        {
+          "sample": "1",
+          "time": "7.3481535",
+          "n_cols": "1000",
+          "n_rows": "1000",
+          "left_accuracy": "0.0746394272126934",
+          "right_accuracy": "0.0799936051336666",
+          "overall_accuracy": "0.0842126234854975",
+          "method": "LUPP_iterative_cur",
+          "threshold": "3e-07",
+          "mat_label": "g7jac200"
+        }
+      ]
+    },
+    {
+      "file": "svd_g7jac200_59310_250_0_4.csv",
+      "sha256": "71cd4abef0d3ffa3b2be66ffcf9d1b48ed0eb090fe2d1aeda0e810ddbbc9bc64",
+      "rows": [
+        {
+          "sample": "1",
+          "time": "57.9517023",
+          "n_cols": "1000",
+          "n_rows": "1000",
+          "left_accuracy": "0.070978489450492",
+          "right_accuracy": "0.0688524178595305",
+          "overall_accuracy": "0.0709784894504911",
+          "method": "svds",
+          "threshold": "3e-07",
+          "mat_label": "g7jac200"
+        }
+      ]
+    }
+  ]
+}

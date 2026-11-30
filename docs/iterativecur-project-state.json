@@ -1,6 +1,6 @@
 {
-  "objective": "Develop a mathematically substantive new method, evaluated in the exact experiments of IterativeCUR against faithful s-LUPP, SVDSketch and IterativeCUR implementations; prepare a seven-minute presentation and report satisfying implementation, application and theory requirements.",
-  "phase": "ten_call_results_and_presentation_review",
+  "objective": "Develop a theoretically supported CUR method with lower construction time at comparable accuracy on the three agreed original-paper benchmarks: c-67, G7Jac200 and Bayer01. Preserve faithful baselines and prepare a coherent seven-minute presentation and aligned report.",
+  "phase": "formal_results_and_rendered_document_review",
   "paper": {
     "arxiv": "2509.21963",
     "version": "v2",
@@ -33,58 +33,53 @@
     "Use the exact paper experiments, data, dimensions, parameters, stopping rules, repetitions and metrics; record any unavailable matching condition.",
     "Candidate failure requires analysis and another substantive candidate; do not infer route failure from a few failed candidates.",
     "New method must demonstrate advantage against paper baselines and IterativeCUR; do not select favorable custom settings to claim a win.",
-    "Current experiment scope: c-67, ten candidate calls completed; Bayer01 stays on hold."
+    "Reuse c-67 ten-call and Bayer01 rank500 five-call baselines; run G7 rank500 baselines and current component method on all three matrices five times. No new high-rank campaign."
   ],
   "current_tasks": {
-    "root": "Integrate verified ten-call results and review revised presentation and report.",
-    "reviews": "Full-combination prior art, seven-slide flow, and application review completed; local repairs integrated."
+    "formal_experiments": [
+      "g7jac200-500-baselines-five",
+      "g7jac200-500-component-five",
+      "c67-component-five",
+      "bayer01-500-component-five"
+    ],
+    "aggregation": "scripts/analyze_component_formal.py",
+    "writing": "Formal results integrated; seven-slide and eight-page PDFs generated and inspected; independent flow, scientific and figure reviews addressed.",
+    "completed_formal": [
+      "g7jac200-500-baselines-five",
+      "g7jac200-500-component-five",
+      "c67-component-five",
+      "bayer01-500-component-five"
+    ]
   },
   "acceptance_verified": false,
   "experiments_started": true,
   "course_check": {
-    "checked": "All 26 scheduled sessions through Nov24, current schedule, full public demos and listed-reference content from course audit.",
-    "finding": "Exact IterativeCUR Algorithm3.1 not found in available course materials. CUR, adaptive rank construction, residual sampling and pivoting foundations are covered.",
-    "specific_difference": "One cached small Gaussian GA, repeatedly updated by subtracting GCUR, drives coupled addition of actual columns and rows to a tolerance-dependent rank.",
-    "date_verified": "arXiv v1 2025-09-26; v2 2026-09-22",
-    "record_limit": "No full spoken classroom record; finding concerns inspected materials.",
-    "local_survey": "Cached 2026 RNLA survey describes IterativeCUR but is not linked by inspected course schedule or demos."
+    "record": "docs/course-content-audit.md",
+    "finding": "Current combined component CUR procedure not found in inspected course materials; CUR, selection, QR and sparse graph computation are covered.",
+    "record_limit": "Available materials only; no full spoken classroom record."
   },
   "implementation": {
-    "source": "src/nystrom_project/iterative_cur.py",
-    "tests": "tests/test_iterative_cur.py",
-    "tests_reported_passed": 3,
-    "algorithm": "Legacy Python implementation inspired by Algorithm 3.1; not a faithful reproduction of author experimental code.",
-    "known_implementation_choices": [
-      "Explicit GELSY pseudoinverse",
-      "Dense selected factors",
-      "Floor sketch width",
-      "Selection-sketch relative stopping",
-      "Numerical-deficiency truncation"
-    ]
+    "source": "research/iterativecur/component_core_cur.m",
+    "sha256": "1fcd802a34522fb34320c4f97a34b95b27ab78fe67496f4972d4961523cc17b3",
+    "validation": "results/iterativecur/analysis/component-access-validation/state.json",
+    "algorithm": "Magnitude-ordered row-column pair selection, bounded intersection components, local QR updates and component residual bound."
   },
-  "next_action": "Inspect final rendered results page and aligned report, archive evidence and publish changes.",
-  "system_goal": "New IterativeCUR goal active; previous Schur slide goal cleared by user.",
+  "next_action": "Commit and push current project artifacts; keep goal active under user instruction.",
+  "system_goal": "Active; current deliverables concern our component CUR method and original-paper comparisons.",
   "deliverables": {
     "slides_source": "docs/iterativecur-slides.tex",
     "report_source": "docs/iterativecur-report.tex",
-    "status": "Coverage-CUR revised draft; project acceptance not declared",
+    "status": "Current PDFs include formal comparison, matrix figures, component bound and application discussion.",
     "presentation_minutes": 7,
     "presentation_pages": 7,
     "report_pages": 8,
-    "slide_seconds": [
-      35,
-      45,
-      60,
-      70,
-      65,
-      60,
-      70
-    ],
     "notes_required": false,
-    "title": "Rank-Adaptive CUR from Sparse Matrix Structure"
+    "title": "CUR with Small Connected Components",
+    "source_frames": 7,
+    "fixed_page_quota": false
   },
   "full_paper_read": {
-    "coverage": "All 27 pages, Sections 1\u20136 and references; text read sequentially by root.",
+    "coverage": "All 27 pages, Sections 1–6 and references; text read sequentially by root.",
     "version": "2509.21963v2",
     "course_requirements_read": true
   },
@@ -121,25 +116,6 @@
         4000
       ]
     }
-  },
-  "candidate": {
-    "derivation": "docs/iterativecur-candidate-analysis.md",
-    "mechanism": "Dependent row selection by right-sketched cross-residual error; sequential elimination within the original column block.",
-    "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction408.37493345s versus IterativeCUR10.46006765s; no useful gain.",
-    "novelty": "Unestablished; residual-error pivot objective exists in prior ACA work.",
-    "theory": "Verified one-column projection-error identity and factor-two exact-best-row bound; sketched candidate-relative guarantee requires uniform preservation; adaptive small-sketch benefit remains unproved.",
-    "implementation": "research/iterativecur/residual_objective_cur.m",
-    "validation": "research/iterativecur/validate_residual_objective_cur_algebra.m",
-    "second_candidate": {
-      "mechanism": "Fixed-rank joint row/column replacement with shared bordered-core computations and cached right-sketch residual scoring.",
-      "theory": "Exact joint deletion identity; fixed-family tolerance attainment; block family with actual LUPP proposals. A single repair reduces total loss by O(1/b), but shared-sketch Gram-difference analysis gives O(log b) sufficient width for that fixed family, improving the loose separate-total-loss bound. No guarantee for repeated adaptive calls, practical width275, or published-setting benefit.",
-      "cost": "One O(k^3+mk^2+mks+k^2s) precomputation, O(mk+ms+k^2+ks) per proposal.",
-      "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction211.1113202s, median relative Frobenius error0.0004661853237106355. 20.1826 times original construction time, 0.10382% lower median error; no rank savings or practical advantage established.",
-      "novelty": "Unestablished; compare existing residual-minimizing CUR local search.",
-      "implementation": "research/iterativecur/iterative_cur_with_joint_replacement.m",
-      "theory_review": "Sections9.9\u20139.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
-    },
-    "established_new_method": false
   },
   "established_new_method": false,
   "single_trial_screen": {
@@ -182,11 +158,6 @@
     "earlier1311_results": "preserved exploratory evidence only; not accepted matchedcomparison"
   },
   "user_comparison_preference": "User accepts4.48% actualerrorgap as sameorder; block250 andcount1500 remainmandatory. Strongfirsttrial isnot sufficientmethodacceptance; noengineeringtricks.",
-  "candidate_mechanism_audit": {
-    "analysis": "docs/iterativecur-candidate-analysis.md sections15-17",
-    "reproduce": "python scripts/audit_sparse_cur_mechanism.py",
-    "finding": "Saved pivot entries alone meet requested tolerance; exact row/column recovery explains most additional accuracy. Dominance-only and one-step monotonic-certificate rules do not resolve contribution gap."
-  },
   "coverage_projection_candidate": {
     "status": "ten_full_trials_completed",
     "source": "research/iterativecur/coverage_projection_cur.m",
@@ -208,16 +179,196 @@
     "novelty_assessment": "Complete combination contribution supported by two independent nearest-prior-art reviews; no matching complete construction found."
   },
   "prior_art_review": {
-    "status": "two independent full-pipeline comparisons completed",
-    "finding": "No inspected method duplicates joint energy coverage, incremental proxy IDs and coverage-to-projection-CUR error control. Combination is the proposed contribution.",
-    "closest_methods": [
-      "CMD (2007)",
-      "RBRP (2024 preprint version 5)",
-      "RPLU (2026)",
-      "Online randomized ID (2025)",
-      "DEIM-induced CUR (2016)"
-    ],
-    "report_section": "Relation to existing work"
+    "finding": "Sparse CUR is established; Ekenta-Gu uses sparse LU, spectrum-revealing exchanges and StableCUR. Current method uses nested component selection, local QR and a component residual bound.",
+    "report_section": "Relation to existing CUR methods",
+    "priority_established": false
   },
-  "ten_call_results": "results/iterativecur/coverage-comparison.json"
+  "additional_experiments": {
+    "g7jac200_rank500": {
+      "runner_pid": 185991,
+      "result_root": "results/iterativecur/paper/g7jac200-rank500",
+      "calls_per_method": 1,
+      "requested_rank": 500,
+      "block_size": 250,
+      "threshold": 3e-07,
+      "status": "completed",
+      "estimated_total_minutes": [
+        6,
+        10
+      ],
+      "estimate_is_time_limit": false,
+      "comparison": "results/iterativecur/paper/g7jac200-rank500/comparison.json"
+    },
+    "g7jac200_rank1000": {
+      "status": "completed",
+      "result_root": "results/iterativecur/paper/g7jac200-rank1000-launch2",
+      "calls_per_method": 1
+    }
+  },
+  "benchmark_scope": {
+    "datasets": [
+      "c-67",
+      "g7jac200",
+      "bayer01"
+    ],
+    "c67": "Ten-call original baselines and five-call current component method complete.",
+    "g7jac200": "Rank500: five-call original baselines and five-call current component method complete.",
+    "bayer01": "Rank500: five-call original baselines and five-call current component method complete. No high-rank campaign."
+  },
+  "method_candidates": {
+    "induced_matching": {
+      "source": "research/iterativecur/block_induced_matching_cur.m",
+      "c67_result": "results/iterativecur/single-seed/c67-induced-matching-block250",
+      "g7_task": "g7jac200-500-matching",
+      "status": "Completed G7 screening with worse attained accuracy; not the selected method."
+    },
+    "factorized_coverage": {
+      "source": "research/iterativecur/factorized_coverage_cur.m",
+      "validation": "research/iterativecur/validate_factorized_coverage_cur.m",
+      "status": "Completed G7 screening; not the selected method."
+    },
+    "component_core": {
+      "source": "research/iterativecur/component_core_cur.m",
+      "validation": "research/iterativecur/validate_component_core_cur.m",
+      "status": "Validated current source; three pilot comparisons completed; formal five-call repetitions queued."
+    }
+  },
+  "method_validation_queue": {
+    "status": "passed",
+    "directory": "results/iterativecur/analysis/new-cur-validation",
+    "scope": "Frozen-source algebra checks for both prototypes",
+    "exit_code": 0
+  },
+  "candidate_screen_queue": {
+    "pid": 191389,
+    "state": "results/iterativecur/analysis/g7-candidate-screen/queue-state.json",
+    "tasks": [
+      "g7jac200-500-component",
+      "g7jac200-500-factorized"
+    ],
+    "baseline": "results/iterativecur/paper/g7jac200-rank500/g7jac200-500",
+    "status": "finished"
+  },
+  "latest_live_observation": {
+    "status": "All four formal tasks completed with exit code 0; runner session ended."
+  },
+  "g7_rank1000_baseline_result": {
+    "status": "completed",
+    "directory": "results/iterativecur/paper/g7jac200-rank1000-launch2/g7jac200-1000",
+    "calls_per_method": 1,
+    "wall_seconds": 3201.973675349029,
+    "construction_seconds_total": 75.0068989,
+    "nonconstruction_elapsed_seconds": 3126.9667764490287,
+    "methods": {
+      "SVDSketch": {
+        "time": 57.9517023,
+        "overall_accuracy": 0.0709784894504911,
+        "n_cols": 1000.0,
+        "n_rows": 1000.0
+      },
+      "s-LUPP": {
+        "time": 9.7070431,
+        "overall_accuracy": 0.0865710201120434,
+        "n_cols": 1000.0,
+        "n_rows": 1000.0
+      },
+      "IterativeCUR": {
+        "time": 7.3481535,
+        "overall_accuracy": 0.0842126234854975,
+        "n_cols": 1000.0,
+        "n_rows": 1000.0
+      }
+    }
+  },
+  "g7_new_method_screen_results": {
+    "source": "results/iterativecur/analysis/g7-candidate-screen/comparison.json",
+    "component": {
+      "construction_seconds": 4.4895182,
+      "relative_error": 0.173260029148006
+    },
+    "factorized": {
+      "construction_seconds": 5.4533139,
+      "relative_error": 0.167024573944466
+    },
+    "iterativecur": {
+      "construction_seconds": 3.944319,
+      "relative_error": 0.171463812029808
+    },
+    "calls_each": 1
+  },
+  "component_three_benchmark_summary": "results/iterativecur/analysis/component-three-benchmarks.json",
+  "historical_context": {
+    "implementation": {
+      "source": "src/nystrom_project/iterative_cur.py",
+      "tests": "tests/test_iterative_cur.py",
+      "tests_reported_passed": 3,
+      "algorithm": "Legacy Python implementation inspired by Algorithm 3.1; not a faithful reproduction of author experimental code.",
+      "known_implementation_choices": [
+        "Explicit GELSY pseudoinverse",
+        "Dense selected factors",
+        "Floor sketch width",
+        "Selection-sketch relative stopping",
+        "Numerical-deficiency truncation"
+      ]
+    },
+    "course_check": {
+      "checked": "All 26 scheduled sessions through Nov24, current schedule, full public demos and listed-reference content from course audit.",
+      "finding": "Exact IterativeCUR Algorithm3.1 not found in available course materials. CUR, adaptive rank construction, residual sampling and pivoting foundations are covered.",
+      "specific_difference": "One cached small Gaussian GA, repeatedly updated by subtracting GCUR, drives coupled addition of actual columns and rows to a tolerance-dependent rank.",
+      "date_verified": "arXiv v1 2025-09-26; v2 2026-09-22",
+      "record_limit": "No full spoken classroom record; finding concerns inspected materials.",
+      "local_survey": "Cached 2026 RNLA survey describes IterativeCUR but is not linked by inspected course schedule or demos."
+    },
+    "prior_art_review": {
+      "status": "two independent full-pipeline comparisons completed",
+      "finding": "No inspected method duplicates joint energy coverage, incremental proxy IDs and coverage-to-projection-CUR error control. Combination is the proposed contribution.",
+      "closest_methods": [
+        "CMD (2007)",
+        "RBRP (2024 preprint version 5)",
+        "RPLU (2026)",
+        "Online randomized ID (2025)",
+        "DEIM-induced CUR (2016)"
+      ],
+      "report_section": "Relation to existing work"
+    },
+    "candidate": {
+      "derivation": "docs/iterativecur-candidate-analysis.md",
+      "mechanism": "Dependent row selection by right-sketched cross-residual error; sequential elimination within the original column block.",
+      "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction408.37493345s versus IterativeCUR10.46006765s; no useful gain.",
+      "novelty": "Unestablished; residual-error pivot objective exists in prior ACA work.",
+      "theory": "Verified one-column projection-error identity and factor-two exact-best-row bound; sketched candidate-relative guarantee requires uniform preservation; adaptive small-sketch benefit remains unproved.",
+      "implementation": "research/iterativecur/residual_objective_cur.m",
+      "validation": "research/iterativecur/validate_residual_objective_cur_algebra.m",
+      "second_candidate": {
+        "mechanism": "Fixed-rank joint row/column replacement with shared bordered-core computations and cached right-sketch residual scoring.",
+        "theory": "Exact joint deletion identity; fixed-family tolerance attainment; block family with actual LUPP proposals. A single repair reduces total loss by O(1/b), but shared-sketch Gram-difference analysis gives O(log b) sufficient width for that fixed family, improving the loose separate-total-loss bound. No guarantee for repeated adaptive calls, practical width275, or published-setting benefit.",
+        "cost": "One O(k^3+mk^2+mks+k^2s) precomputation, O(mk+ms+k^2+ks) per proposal.",
+        "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction211.1113202s, median relative Frobenius error0.0004661853237106355. 20.1826 times original construction time, 0.10382% lower median error; no rank savings or practical advantage established.",
+        "novelty": "Unestablished; compare existing residual-minimizing CUR local search.",
+        "implementation": "research/iterativecur/iterative_cur_with_joint_replacement.m",
+        "theory_review": "Sections9.9–9.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
+      },
+      "established_new_method": false
+    },
+    "candidate_mechanism_audit": {
+      "analysis": "docs/iterativecur-candidate-analysis.md sections15-17",
+      "reproduce": "python scripts/audit_sparse_cur_mechanism.py",
+      "finding": "Saved pivot entries alone meet requested tolerance; exact row/column recovery explains most additional accuracy. Dominance-only and one-step monotonic-certificate rules do not resolve contribution gap."
+    },
+    "ten_call_results": "results/iterativecur/coverage-comparison.json"
+  },
+  "formal_summary": "results/iterativecur/formal-comparison/component-formal-summary.json",
+  "candidate": {
+    "source": "research/iterativecur/component_core_cur.m",
+    "mechanism": "Select row-column pairs, maintain small connected components of their intersection through local QR updates, and stop using the component residual bound.",
+    "status": "Formal five-call runs completed on all three matrices; full evidence audit passed.",
+    "results": "results/iterativecur/formal-comparison/component-formal-summary.json",
+    "priority": "Distinct from inspected nearest sparse CUR methods; no exhaustive priority claim."
+  },
+  "portable_evidence": {
+    "archive_only_verified": true,
+    "summary": "results/iterativecur/formal-comparison/component-formal-summary.json",
+    "archive_manifests": "raw/archive-manifest.json in each included experiment directory",
+    "certificate_count": 15
+  }
 }

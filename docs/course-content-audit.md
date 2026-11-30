@@ -1,5 +1,25 @@
 # CS6220 课程内容与项目方法核查
 
+## 当前方法：按连通分量构造 CUR（2026-12-01）
+
+当前实现是 `research/iterativecur/component_core_cur.m`：按非零元素绝对值顺序选取不重复的行列对，维护交集的连通分量，通过局部 QR 更新分解，并用分量残差界决定停止。在现有课程资料中，没有找到这一完整组合算法。课程明确覆盖 CUR、选点、QR 和稀疏图结构计算；这些基础不是本项目的原创内容。
+
+| 课程证据 | 已覆盖的内容 | 与当前算法的关系 |
+|---|---|---|
+| `results/course-project/build/review/course-overlap/schedule.json`，9/10；同目录 `cur.txt`，351–389 行 | CUR、奇异向量 leverage scores、分别选取行列、投影核心 | 没有呈现按元素大小加入行列对、限制交集分量大小和局部 QR 的组合 |
+| `../ccfa-workfiles/planning/cs6220-proposal/cache/demo03c_mechanics.prose.txt` | BSQR、randBSQR、随机选点与逆范数判据 | 在正交行矩阵上选点，与交集非零结构上的分量选择不同 |
+| 同缓存目录 `demo02_greedy.prose.txt`、`demo06_id_figures.prose.txt` | 贪心选点、条件数、插值系数及误差 | 提供共同的数值线性代数基础 |
+| `results/course-project/build/review/course-overlap/middle-evidence/rank-demo.txt`，184–204 行附近 | 几何分组、ID 骨架、局部消元和递归 | 层次骨架化不同于选中交集的连通分量分解 |
+| `results/course-project/build/review/course-overlap/late-ETree.html`，225–234 行附近 | 稀疏 Cholesky、稀疏三角求解 | 覆盖图结构影响计算，但没有给出当前 CUR 选点及停止规则 |
+
+这项结论仅针对可获得的课表、demo 和阅读资料，不覆盖没有记录的课堂讨论，也不等同于文献新颖性证明。最接近的稀疏 CUR 研究另在 report 中比较并引用。
+
+当前三个初步实验的分量容量拒绝次数均为零。因此，实验说明算法利用了实际形成的小分量，不能据此断言容量上限的拒绝规则造成了加速。
+
+## 历史核查：Nyström-PCG 与 Schur-CG
+
+以下保留此前方向的核查及逐节资料索引，其中“项目”“当前故事”等表述指当时的 Nyström/Schur 项目，不适用于上面的当前 CUR 方法。
+
 核查日期：2026-11-30。范围：官方课表截至 11 月 24 日的全部 26 次教学课，包括公开 demo、所列参考文献及已有本地 scribe。用户确认没有其他讲义或录像。三组独立检查分别覆盖早期 10 次、中期 8 次、后期 8 次课程。
 
 ## 结论

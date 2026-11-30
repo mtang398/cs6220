@@ -1,0 +1,43 @@
+{
+  "status": "pending MATLAB validation after exact-support and conditional-defect changes",
+  "changes": [
+    "Restrict dense residual products to the exact union of update and old-basis column supports before multiplication",
+    "Evaluate corrected ID defects only when the preliminary bound permits acceptance",
+    "Add zero-padded rectangular case and support-width assertions"
+  ],
+  "source_sha256": {
+    "research/iterativecur/factorized_coverage_cur.m": "7b4c06cc2317b54f42dfe61f35dea6b537e27ef0560e9f6c2c23c668c837bf9c",
+    "research/iterativecur/validate_factorized_coverage_cur.m": "ed21832d383339f5a33e4eddca4beb1a408173263f4edd2054d7b8a9a09df954",
+    "research/iterativecur/coverage_projection_cur.m": "bb52e132673e8e7fd94134ad1b6862750ef1cc80296729319c1bcb1cbf683fb9"
+  },
+  "previous_validated_version": {
+    "validation": "Small algebra validation, not a benchmark",
+    "command": "MATLAB R2023b -batch addpath('C:/Users/Maosen/cs6220/project/research/iterativecur'); validate_factorized_coverage_cur",
+    "exit_code": 0,
+    "cases": [
+      "diagonal tolerance-controlled success",
+      "signed nonsymmetric tolerance-controlled success",
+      "valid fixed-cap output without tolerance attainment",
+      "rectangular overlapping-support fixed-cap output",
+      "explicit rank-deficient all-ones failure"
+    ],
+    "checks": [
+      "selected indices agree with original explicit-ID implementation on four successful cases",
+      "canonical sparse mask factors reproduce mask",
+      "mask factor nonzero count equals mask nonzeros plus rank",
+      "Gram-trace interpolation norms agree with explicitly materialized small-test IDs",
+      "factorized ID defect norms agree within floating-point product tolerance",
+      "actual returned CUR error bounded in all four cases",
+      "nested unique full-block index additions"
+    ],
+    "source_sha256": {
+      "research/iterativecur/factorized_coverage_cur.m": "031689316719f4276c73ad8a3cbfc77f0daab478560f9421d272968988795430",
+      "research/iterativecur/validate_factorized_coverage_cur.m": "e792371c97b9f319259e6155fe5d8ce9f2644282ebd76881c30dc26b680608d4",
+      "research/iterativecur/coverage_projection_cur.m": "bb52e132673e8e7fd94134ad1b6862750ef1cc80296729319c1bcb1cbf683fb9"
+    },
+    "performance_measured": false,
+    "floating_point_scope": "Exact-arithmetic inequalities evaluated in double precision; no interval-arithmetic guarantee."
+  },
+  "validation_command": "addpath('C:/Users/Maosen/cs6220/project/research/iterativecur'); validate_factorized_coverage_cur",
+  "performance_measured": false
+}
