@@ -271,32 +271,19 @@ The selected intersections have many independent components (Table~\ref{tab:stru
 
 The c-67 stopping test passes after six blocks, with bound 0.00216149 and actual error 0.000465480. On Bayer01 the bound is close to the actual error. On G7Jac200 it is 0.428909 versus actual error 0.173260, showing the conservatism of summing component correction norms. The difference follows from the triangle inequality in Equation~\eqref{eq:bound}; the bound controls stopping without predicting the exact error.
 
-\section{Application: similarity computation}
-A sparse feature matrix $A\in\R^{m\times n}$ represents $m$ samples through $n$ measured features. A basic data-analysis task is to compute inner-product similarities between samples, $K=AA^\top$. The entry $K_{ij}$ compares the feature profiles of samples $i$ and $j$. Although $A$ is sparse, the similarity matrix may be dense and has $m^2$ entries. CUR decompositions provide representations in terms of original samples and features \cite{cur}.
+\section{Applications}
+CUR representations are useful when data analysis should retain the meaning of original samples and features \cite{cur}.
 
-CC-CUR supplies $C=A[:,J]$, $R=A[I,:]$, and component QR factors of $W=A[I,J]$. Substituting $\widehat A=CW^{-1}R$ gives an implicit approximation of the similarity matrix:
-\begin{equation}
- \widehat K=\widehat A\widehat A^\top=CGC^\top,
- \qquad G=W^{-1}(RR^\top)W^{-\top}.
- \label{eq:similarity}
-\end{equation}
-The $r\times r$ matrix $G$ can be computed by forming $RR^\top$ and solving with the component factors of $W$. A query for a pair of samples uses only their selected feature vectors, $c_i=C[i,:]$ and $c_j=C[j,:]$, to evaluate $\widehat K_{ij}=c_iGc_j^\top$. This representation supports requested similarity queries without materializing the full $m\times m$ matrix. The matrix $G$ is generally dense, even though $W$ has separate components.
+\paragraph{Text mining.}
+In a document--term matrix, rows represent documents and columns represent words or terms. Selected columns retain actual vocabulary, while selected rows retain actual documents. These representations support document clustering and interpretation of topic groups through representative terms. Mahoney and Drineas demonstrate this use on sparse document--term data \cite{cur}.
 
-\Needspace{12\baselineskip}
-In exact arithmetic, the matrix-approximation error controls the absolute similarity error. With $E=A-\widehat A$,
-\[
- K-\widehat K=EA^\top+\widehat A E^\top,
-\]
-and therefore
-\begin{equation}
- \norm{K-\widehat K}_F
- \leq(\norm A_2+\norm{\widehat A}_2)\norm E_F
- \leq(2\norm A_F+\beta)\beta,
- \label{eq:similarity-bound}
-\end{equation}
-where $\beta$ is the absolute residual bound computed by CC-CUR. The first inequality follows from submultiplicativity; the second uses $\norm E_F\leq\beta$ and $\norm{\widehat A}_2\leq\norm A_2+\norm E_2$. The resulting $\widehat K$ is positive semidefinite. The error bound controls the similarity values in aggregate; preserving a nearest-neighbor ordering also depends on the gaps between those values.
+\paragraph{Bioinformatics.}
+A gene-expression matrix records measured expression across samples and genes. Selecting original gene profiles gives an interpretable representation for exploring expression patterns and comparing sample groups. CUR has been used for gene-expression analysis and representative gene selection \cite{cur}.
 
-This application uses the factors returned by the implemented constructor. Its additional costs are forming $G$, storing $C$ and $G$, and evaluating the requested queries. Their advantage over direct sparse inner products depends on the input sparsity, rank, and number of queries. Our experiments measure construction time and approximation error; similarity-query time and retrieval quality have not been measured.
+\paragraph{Recommender systems.}
+A user--item matrix encodes preferences or interactions. CUR-based representations retain selected users and items for preference modeling and recommendation \cite{cur}. The treatment of unobserved preferences is part of the recommendation model; missing ratings are distinct from observed zero values.
+
+CC-CUR supplies a construction for sparse input matrices whose selected intersections admit small nonsingular components. The experiments in this report evaluate this construction through matrix approximation error and time; application-specific outcomes include clustering quality, biological interpretation, and recommendation accuracy.
 
 \section{Relation to existing CUR methods}
 CUR and interpolative decompositions retain original coordinates and support sparse matrix approximation \cite{cur,voronin}. Sparse LU with row and column tournament pivoting uses sparse structure and rank-revealing selection to construct low-rank approximations \cite{lucrtp}. These methods provide an established setting for exploiting structure during selection.
