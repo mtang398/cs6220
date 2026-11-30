@@ -1,6 +1,6 @@
 {
   "objective": "Develop a mathematically substantive new method, evaluated in the exact experiments of IterativeCUR against faithful s-LUPP, SVDSketch and IterativeCUR implementations; prepare a seven-minute presentation and report satisfying implementation, application and theory requirements.",
-  "phase": "paused_for_transfer",
+  "phase": "draft_report_and_slide_review",
   "paper": {
     "arxiv": "2509.21963",
     "version": "v2",
@@ -36,7 +36,8 @@
     "New method must demonstrate advantage against paper baselines and IterativeCUR; do not select favorable custom settings to claim a win."
   ],
   "current_tasks": {
-    "root": "Package optional experiments and existing results for GitHub handoff; no experiments scheduled."
+    "root": "Revised report and seven-slide draft now describe block250 diagonal-intersection candidate; inspecting finalrender and preserving scope/attribution.",
+    "reviews": "Scientific report review repairednotationandmechanisticcausality; slideflowreview repairedcoredefinition, selectioncondition andboundderivation."
   },
   "acceptance_verified": false,
   "experiments_started": true,
@@ -61,15 +62,28 @@
       "Numerical-deficiency truncation"
     ]
   },
-  "next_action": "User chooses optional tasks on another machine; default execution queue is empty.",
+  "next_action": "Inspect revised renders and share reviewable drafts; newmethodnovelty and performancegenerality remain unestablished.",
   "system_goal": "New IterativeCUR goal active; previous Schur slide goal cleared by user.",
   "deliverables": {
     "slides_source": "docs/iterativecur-slides.tex",
     "report_source": "docs/iterativecur-report.tex",
-    "status": "Incomplete background drafts. Rejected experiment sections and obsolete PDFs removed."
+    "status": "Revised draft; no project acceptance declaration",
+    "presentation_minutes": 7,
+    "presentation_pages": 7,
+    "report_pages": 6,
+    "slide_seconds": [
+      40,
+      55,
+      65,
+      85,
+      45,
+      80,
+      35
+    ],
+    "notes_required": false
   },
   "full_paper_read": {
-    "coverage": "All 27 pages, Sections 1–6 and references; text read sequentially by root.",
+    "coverage": "All 27 pages, Sections 1\u20136 and references; text read sequentially by root.",
     "version": "2509.21963v2",
     "course_requirements_read": true
   },
@@ -122,9 +136,49 @@
       "status": "Completed ten original-setting c-67 trials: count1500 throughout, median construction211.1113202s, median relative Frobenius error0.0004661853237106355. 20.1826 times original construction time, 0.10382% lower median error; no rank savings or practical advantage established.",
       "novelty": "Unestablished; compare existing residual-minimizing CUR local search.",
       "implementation": "research/iterativecur/iterative_cur_with_joint_replacement.m",
-      "theory_review": "Sections9.9–9.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
+      "theory_review": "Sections9.9\u20139.11 independently reviewed; signed Gaussian tail source verified and squared-error tolerance wording corrected. Conditional exact-arithmetic results only."
     },
     "established_new_method": false
   },
-  "established_new_method": false
+  "established_new_method": false,
+  "single_trial_screen": {
+    "exact_residual_projection": {
+      "status": "completed",
+      "construction_seconds": 41.6250778,
+      "total_trial_seconds": 218.3627618,
+      "relative_error": 0.000465966725666408,
+      "count": 1500,
+      "decision": "Reject for time-to-target; no repeat.",
+      "path": "results/iterativecur/single-seed/c67-seed3"
+    },
+    "next_candidate": "Independent-set diagonal CUR with deterministic Schur residual bound; mathematical structural method, novelty unestablished.",
+    "independent_diagonal": {
+      "status": "completed",
+      "construction_seconds": 0.1411536,
+      "total_trial_seconds": 2.1172055,
+      "relative_error": 0.00654984338555187,
+      "bound": 0.009701257264989663,
+      "count": 1311,
+      "decision": "Promising same-tolerance single-instance construction speed; independent explicit residual verified; assess novelty and applicability before presentation.",
+      "path": "results/iterativecur/single-seed/c67-independent-diagonal"
+    },
+    "induced_matching_block250": {
+      "status": "completed",
+      "path": "results/iterativecur/single-seed/c67-induced-matching-block250",
+      "construction_seconds": 0.3635865,
+      "relative_error": 0.0004875940541974402,
+      "count": 1500,
+      "block_size": 250,
+      "decision": "Promising sameblock/count construction reduction; actualerrors close but notidentical, candidateone timing."
+    }
+  },
+  "comparison_requirements": {
+    "block_size": 250,
+    "baseline_changes": false,
+    "repetitions_initial_screen": 1,
+    "construction_time_primary": true,
+    "actual_error_must_be_reported": true,
+    "earlier1311_results": "preserved exploratory evidence only; not accepted matchedcomparison"
+  },
+  "user_comparison_preference": "User accepts4.48% actualerrorgap as sameorder; block250 andcount1500 remainmandatory. Strongfirsttrial isnot sufficientmethodacceptance; noengineeringtricks."
 }

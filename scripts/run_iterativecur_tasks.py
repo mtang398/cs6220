@@ -66,6 +66,9 @@ def prepare(task, spec, destination):
             source = ROOT / manifest[key + '_source']
             (author / 'src' / source.name).write_bytes(
                 read_verified(source, manifest[key + '_sha256']))
+    for entry in manifest.get('extra_sources', []):
+        source = ROOT / entry['path']
+        (author / 'src' / source.name).write_bytes(read_verified(source, entry['sha256']))
     driver = author / 'src' / spec['driver_name']
     driver.write_bytes(read_verified(ROOT / spec['driver'],
                       manifest.get('driver_sha256', manifest.get('wrapper_driver_sha256'))))
@@ -82,7 +85,7 @@ def prepare(task, spec, destination):
 
 
 def collect(destination, manifest):
-    files = sorted((destination / 'build/author/src/csvs').glob('*.csv'))
+    files = sorted((destination / 'build/author/src').glob(manifest.get('result_glob', 'csvs/*.csv')))
     candidate = 'candidate_source' in manifest
     expected = 1 if candidate else 3
     n = manifest['configuration'].get('runs_per_method',

@@ -12,7 +12,7 @@ else
     echo "Install Tectonic on PATH or set CS6220_TECTONIC to its executable path." >&2
     exit 1
 fi
-OPENBLAS_NUM_THREADS=1 "$project_python" scripts/plot_iterative_cur.py
+OPENBLAS_NUM_THREADS=1 "$project_python" scripts/plot_sparse_cur.py
 mkdir -p results/iterativecur/build
 for document in iterativecur-slides iterativecur-report; do
     "$project_tex_engine" --keep-logs --outdir results/iterativecur/build "docs/$document.tex"

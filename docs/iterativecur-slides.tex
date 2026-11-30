@@ -1,62 +1,154 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,tikz}
 \usetheme{default}
 \definecolor{ink}{HTML}{19344B}
 \definecolor{muted}{HTML}{60717C}
 \definecolor{teal}{HTML}{007F78}
 \definecolor{wash}{HTML}{EDF4F5}
+\definecolor{warm}{HTML}{C87531}
 \setbeamercolor{normal text}{fg=ink,bg=white}
 \setbeamercolor{frametitle}{fg=ink,bg=white}
 \setbeamercolor{structure}{fg=teal}
 \setbeamercolor{takeaway}{fg=ink,bg=wash}
-\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
 \setbeamertemplate{navigation symbols}{}
 \setbeamersize{text margin left=.65cm,text margin right=.65cm}
 \setbeamertemplate{frametitle}{\vspace{.12cm}\insertframetitle\par\vspace{.08cm}{\color{teal}\rule{1.1cm}{2pt}}\vspace{.07cm}}
 \setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber/\inserttotalframenumber}\hspace{.65cm}\vspace{.15cm}}
-\newcommand{\source}[1]{\par\vspace{.06cm}{\fontsize{7.5}{9}\selectfont\color{muted}#1\par}}
-\newcommand{\takeaway}[1]{\vspace{.08cm}\begin{beamercolorbox}[sep=6pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
-\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/figures/#1.pdf}}
-\title{Compressing a Matrix Without Knowing Its Rank}
+\newcommand{\source}[1]{\par\vspace{.08cm}{\fontsize{7}{8}\selectfont\color{muted}#1\par}}
+\newcommand{\takeaway}[1]{\vspace{.12cm}\begin{beamercolorbox}[sep=7pt,wd=\linewidth]{takeaway}\small #1\end{beamercolorbox}}
+\newcommand{\fig}[2]{\includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{../results/iterativecur/sparse-figures/#1.pdf}}
+\title{CUR Approximation with a Diagonal Intersection}
 \author{CS 6220 Course Project}
 \date{Fall 2026}
 \begin{document}
 
-\begin{frame}{Compress a matrix to the accuracy we need}
-\small A similarity matrix stores every pairwise relationship between samples.
-{\centering\fig{application}{.47}\par}
+\begin{frame}{Constructing a compact representation of a sparse matrix}
+\vspace{.1cm}
 \[
- \frac{\|A-\widehat A\|_F}{\|A\|_F}\leq\varepsilon
- \qquad \text{How large must the approximation rank be?}
+ \underbrace{A}_{\text{sparse input}}\ \approx\
+ \underbrace{C}_{\text{selected columns}}\,
+ \underbrace{U}_{\text{small core}}\,
+ \underbrace{R}_{\text{selected rows}}
 \]
-\small $\varepsilon$: requested error. The Frobenius norm combines squared entry errors.
-\source{Study of Pritchard et al., IterativeCUR, arXiv:2509.21963v2 (2026). Python illustration: 128 samples, two coordinates.}
+\vspace{.12cm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}
+\textbf{Application: c-67}\par\medskip
+\small Matrix from nonlinear optimization\par\smallskip
+$57{,}975\times57{,}975$\par\smallskip
+530,229 nonzero entries
+\end{column}
+\begin{column}{.49\linewidth}
+\textbf{Accuracy requirement}\par
+\[
+ \frac{\|A-CUR\|_F}{\|A\|_F}\leq\varepsilon
+\]
+\small $\varepsilon=0.01$; the Frobenius norm combines squared entry errors.
+\end{column}
+\end{columns}
+\takeaway{Can sparse structure make the factors inexpensive to construct?}
+\source{SuiteSparse, Schenk\_IBMNA/c-67. Published task: Pritchard et al., IterativeCUR, \S5.1 (2026).}
 \end{frame}
 
-\begin{frame}{CUR stores selected rows and columns}
-\begin{center}\fig{cur-matrices}{.47}\end{center}
-\[\widehat A=C\,W^{\dagger}\,R,\qquad C=A[:,J],\quad R=A[I,:],\quad W=A[I,J].\]
-\small $I,J$: selected indices. $W^{\dagger}$: pseudoinverse of the intersection.
-\takeaway{Rank counts independent directions. Selecting $r$ rows and columns gives rank at most $r$.}
-\source{Python illustration: four selected rows and columns. Dense-factor storage: $(p+q)r+r^2$ values for a $p\times q$ matrix.}
+\begin{frame}{Sparse structure can simplify the selected intersection}
+\small $C=A[:,J]$, $R=A[I,:]$; the intersection is $W=A[I,J]$, with $U=W^{-1}$ when nonsingular.
+\par\smallskip\small IterativeCUR selects from a small random projection of the residual and factors the growing intersection.\par
+\begin{center}\fig{selected-structure}{.39}\end{center}
+\small On c-67, 99.9944\% of squared Frobenius norm lies on the diagonal.
+\takeaway{Seek informative rows and columns whose intersection is diagonal.}
+\source{Actual c-67 input and the 1500-by-1500 intersection selected by the candidate. Input colors show nonzero counts per spatial bin.}
 \end{frame}
 
-\begin{frame}{One small sketch guides a growing approximation}
-\small Draw a Gaussian matrix $G$ and cache $Y=GA$. Since $C=A[:,J]$, $GC=Y[:,J]$:
-\[G(A-CUR)=Y-Y[:,J]UR,\qquad U=W^{\dagger}.\]
-\begin{center}\fig{residual-sketch}{.38}\end{center}
-\small Select $b$ residual columns $\longrightarrow$ select $b$ residual rows $\longrightarrow$ update CUR.
-\takeaway{The factors grow; the selection sketch keeps about $1.1b$ rows.}
-\source{Pritchard et al., Algorithm 3.1. $b$: block size. Python illustration: $b=4$; selected columns determine the coupled row choices.}
+\begin{frame}{Keep the selected intersection diagonal}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{tikzpicture}[x=.75cm,y=.75cm]
+\draw[step=1,muted!30] (0,0) grid (5,4);
+\fill[teal!18] (0,3) rectangle (5,4);
+\fill[teal!18] (0,1) rectangle (5,2);
+\fill[teal!18] (1,0) rectangle (2,4);
+\fill[teal!18] (3,0) rectangle (4,4);
+\draw[step=1,muted!30] (0,0) grid (5,4);
+\node[teal] at (1.5,3.5) {$d_1$};
+\node[teal] at (3.5,1.5) {$d_2$};
+\node[warm] at (3.5,3.5) {$0$};
+\node[warm] at (1.5,1.5) {$0$};
+\node at (1.5,4.4) {$j_1$};\node at (3.5,4.4) {$j_2$};
+\node at (-.4,3.5) {$i_1$};\node at (-.4,1.5) {$i_2$};
+\end{tikzpicture}
+\end{column}
+\begin{column}{.48\linewidth}
+\small Consider nonzeros in decreasing magnitude.\par\medskip
+Accept $(i,j)$ only when, for every selected $(i_k,j_k)$,
+\[a_{i,j_k}=a_{i_k,j}=0.\]
+\[
+ D=A[I,J]=\begin{bmatrix}d_1&0\\0&d_2\end{bmatrix}
+\]
+\[
+ \widehat A=A[:,J]\,D^{-1}\,A[I,:]
+\]
+\end{column}
+\end{columns}
+\takeaway{The core solve uses scalar reciprocals. Add 250 rows and columns per iteration.}
+\source{Schematic selection rule. This is an induced matching in the sparsity graph. Independent-set elimination: Duff--U\c{c}ar (2009); Saad (2005).}
 \end{frame}
 
-\begin{frame}{Similarity range changes what must be captured}
-\small Gaussian similarities: $A_{ij}=\exp\!\left(-\|x_i-x_j\|^2/(2h^2)\right)$.\par\smallskip
-Bandwidth $h$ sets the distance over which similarity decreases.\par\medskip
-{\centering\includegraphics[width=\linewidth,height=.48\textheight,keepaspectratio]{assets/iterativecur-bandwidth.pdf}\par}
-\takeaway{Shorter similarity range leaves more local structure for the approximation to capture.}
-\source{Same 128 points in three dimensions in both heatmaps; reference bandwidth $h_0=2.187$.}
+\begin{frame}{All approximation error lies in the remaining block}
+\small Reorder selected rows and columns first: $D$ is their diagonal intersection.
+\begin{center}\fig{matrix-blocks}{.31}\end{center}
+\[BD^{-1}F=\sum_k b_k f_k/d_k.\]
+\[
+ \|A-CUR\|_F\leq
+ \underbrace{\|H\|_F}_{\text{remaining block}}
+ +\underbrace{\sum_k\frac{\|b_k\|_2\,\|f_k\|_2}{|d_k|}}_{\text{coupling correction}}
+\]
+\small $b_k$: column $k$ of $B$; $f_k$: row $k$ of $F$; $U=D^{-1}$.
+\source{The bound follows from the triangle inequality and $\|b_k f_k\|_F=\|b_k\|_2\|f_k\|_2$.}
 \end{frame}
 
+\begin{frame}{Check the bound after each block of 250 additions}
+\begin{center}\fig{error-bound}{.60}\end{center}
+\small Six completed blocks: 1500 selected rows and columns.\par
+\source{Same requested tolerance $0.01$ and block size 250 as the published c-67 experiment. Measured error is evaluated independently at the final output.}
+\end{frame}
+
+\begin{frame}{Comparable error with a shorter observed construction time}
+\small Same c-67 matrix, tolerance $0.01$ and block size 250.
+\vspace{.22cm}
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{lrrr}
+\toprule
+Method & Construction (s) & Relative error & Calls\\
+\midrule
+SVDSketch & 101.636 & $4.687\times10^{-4}$ & 10\\
+s-LUPP & 14.857 & $4.669\times10^{-4}$ & 10\\
+IterativeCUR & 10.460 & $4.667\times10^{-4}$ & 10\\
+\textcolor{teal}{CUR with diagonal core} & \textcolor{teal}{0.364} & $4.876\times10^{-4}$ & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+\small SVDSketch: randomized SVD. s-LUPP: LU selection on a random sketch.\par\smallskip
+All outputs contain 1500 components or selected rows and columns.
+\takeaway{Candidate error is 4.5\% higher than IterativeCUR; the observed time ratio is 28.8.}
+\source{Baselines: medians of ten author-code calls. Candidate: one deterministic call. Construction includes all method operations; subsequent error evaluation is excluded for every method.}
+\end{frame}
+
+\begin{frame}{The useful structure is a small, informative diagonal core}
+\begin{center}\fig{matrix-blocks}{.35}\end{center}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}
+\textbf{What makes construction cheap}\par\smallskip
+\small Sparse selection and scalar core solves.\par\smallskip
+13,189 values in $C$, $R$ and $D$ on c-67.
+\end{column}
+\begin{column}{.49\linewidth}
+\textbf{What makes it accurate}\par\smallskip
+\small The remaining block and coupling correction are small enough to meet the bound.
+\end{column}
+\end{columns}
+\takeaway{Sparse support can guide both CUR construction and its error control.}
+\source{Value count excludes sparse indices. Theory: sufficient Frobenius bound; success depends on the selected structure. Literature: IterativeCUR (2026), sparse LU tournament pivoting (Grigori et al., 2016). AI assistance: OpenAI Codex.}
+\end{frame}
 \end{document}

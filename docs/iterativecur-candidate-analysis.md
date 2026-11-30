@@ -798,3 +798,274 @@ At c=275 and b=250, the general constant is
 whereas the rank-(b+1) upper bound is 1+2/24=13/12. The general guarantee is therefore much weaker at the proposed narrow sketch width. It supplies no practical accuracy conclusion for that setting and does not imply that the actual distortion is this large.
 
 This is a fixed-input theoretical extension. A residual formed by earlier choices using G is not independent of G, so (20) cannot be applied conditionally to such a recycled-sketch trajectory. The prior random-projection DPP literature in §10.6 remains relevant; neither the identity nor its use here is claimed to be original. No sampler has been implemented, no experiments have been launched, and no performance guarantee follows from this calculation.
+
+
+## 11. Exact residual-block projection: single-trial screen
+
+The decision criterion is construction time at the paper's actual relative Frobenius error target0.01 on c-67. A lower error at higher construction cost is not a successful outcome. Full elapsed time including error evaluation is recorded only for execution planning. The user authorized one initial trial rather than ten repetitions; block250, matrix57975-square, initial seed3 and original threshold remain fixed.
+
+For residual E=A−CKR, use the original residual LUPP column/row selection to choose new indices J+ and I+. Define B=E(:,J+) and F=E(I+,:), with thin QR factorizations B=QB TB and F'=QF TF. The correction is D=QB H QF', H=QB' E QF. It minimizes ||E−BXF||F over X, provided the QR factors span B and F. Full-rank triangular factors give X=TB\H/TF'. The actual-CUR representation is updated by
+
+    LB = [−K R(:,J+); I],  RF = [−C(I+,:) K, I],
+    Knew = diag(K,0) + LB X RF.
+
+This identity allows retaining actual sparse selected columns and rows rather than dense accumulated factors. The original cached left residual is recomputed as GA−GA(:,J)K R. Construction timing includes selection, both QR factorizations, all sparse products and core updates. The full original BigNorm evaluations remain outside that timer.
+
+The map Z→QB QB' Z QF QF' is an orthogonal projector for the Frobenius inner product. Consequently <E,D>=||D||F² and ||E−D||F²=||E||F²−||D||F². This compares one correction with alternatives in the same selected subspaces. Different iteration trajectories do not inherit a dominance guarantee over IterativeCUR.
+
+The correction need not annihilate selected rows or columns. With A=[1,1;1,2], b1 and the first row and column selected, the least-squares correction is1.25*[1;1]*[1,1]. The resulting residual has determinant−0.25. A final rank-one correction using the only unused indices cannot eliminate this rank-two residual. Thus unique-index selection does not imply full-selection recovery or a convergence-rate guarantee. Global refitting would be a different, more expensive candidate.
+
+The optimal core C† A R† is established prior art: Wang, Zhang and Zhang, JMLR2016, §5.1, https://www.jmlr.org/papers/volume17/15-190/15-190.pdf . Their §5.2 also covers a two-sided sketched core fit. The projection formula is not a novelty claim. This screen assesses whether its residual-block integration produces useful time-to-target behavior before any presentation decision.
+
+An initially considered cached two-sided sketch fit was rejected before execution. Repeatedly optimizing a small fixed cross-sketch can exhaust its informative dimensions while leaving a nonzero full residual; fixed-input sketch guarantees do not repair this adaptive problem.
+
+Implementation: research/iterativecur/exact_residual_projection_cur.m. Algebra verification checks the optimal core identity, exact error decrease, actual-CUR core update and cached residual. Execution and raw outputs: results/iterativecur/single-seed/c67-seed3/. No evidence of a beneficial new method has yet been established.
+
+
+## 12. CUR with a diagonal principal core and a deterministic error bound
+
+### 12.1. Matrix structure and the proposed operation
+
+The c-67 input is real symmetric and indefinite: its diagonal has 31,257 positive and 26,718 negative entries. Its diagonal accounts for 99.99438847% of squared Frobenius norm. This is energy concentration, not global diagonal dominance: only 1,316 of its 57,975 rows satisfy the usual row diagonal-dominance inequality. The 1,311 largest absolute diagonal entries form an exactly diagonal principal submatrix, and their selected columns contain 3,933 nonzeros.
+
+The candidate applies to real symmetric sparse matrices. It sorts vertices by decreasing absolute diagonal entry and greedily accepts vertices that are nonadjacent to the already accepted vertices in the off-diagonal sparsity graph. Zero diagonal entries are excluded. Thus the selected principal submatrix is diagonal and nonsingular. Selection stops when the bound below reaches the requested tolerance. The returned factors contain actual input columns and rows:
+
+    C = A(:,J),    R = A(J,:),    U = A(J,J)^{-1}.
+
+The implementation represents U by a diagonal solve. It does not approximate A by its diagonal, and it does not change the requested error tolerance. If no accepted set satisfies the bound, the method returns its factors with `reached_target=false`.
+
+### 12.2. Error certificate
+
+**Proposition (provable as stated, exact arithmetic).** Let A be a real symmetric matrix. Let J be any index set such that A(J,J)=D is diagonal with nonzero diagonal entries d_j, and let K be its complement. Define
+
+    q_j = sum_{i != j} a_ij^2,
+    eta_J = sum_{j in J} q_j / |d_j|.
+
+Then the actual CUR approximation Ahat=A(:,J)D^{-1}A(J,:) satisfies
+
+    ||A-Ahat||_F
+      <= ||A(K,K)||_F + eta_J
+       = sqrt(||A||_F^2 - sum_{j in J} d_j^2
+                             - 2 sum_{j in J} q_j) + eta_J.       (21)
+
+**Proof.** Apply the simultaneous row/column permutation that places J first, and write
+
+    A = [D, B'; B, H].
+
+Direct block multiplication gives
+
+    Ahat = [D, B'; B, B D^{-1} B'],
+    A-Ahat = [0, 0; 0, H-B D^{-1} B'].
+
+If b_j is the column of B associated with j, then
+
+    B D^{-1} B' = sum_{j in J} b_j b_j' / d_j.
+
+The triangle inequality and ||b_j b_j'||_F=||b_j||_2^2 give
+
+    ||B D^{-1} B'||_F <= sum_j ||b_j||_2^2/|d_j|.
+
+All off-diagonal entries within J are zero, so ||b_j||_2^2=q_j. A second triangle inequality gives the first bound. Finally, the four blocks have disjoint entry supports, hence
+
+    ||A||_F^2 = ||D||_F^2 + 2||B||_F^2 + ||H||_F^2,
+
+which proves the identity in (21). No positive-definiteness or common diagonal sign is required. The empty set returns the zero approximation and the bound ||A||_F; the full set, when permitted by the hypotheses, gives zero residual. This completes the proof.
+
+The implementation forms q_j from the explicit sparse off-diagonal part, avoiding subtraction of large diagonal squares from column energies. When the accumulated formula first passes the tolerance, it recomputes ||A(K,K)||_F directly before accepting. This reduces cancellation in the energy subtraction; the mathematical certificate is an exact-arithmetic statement, not an interval-arithmetic guarantee.
+
+### 12.3. Relation to the best rank-r approximation
+
+Write A=D0+E, where D0=diag(diag(A)) and E has zero diagonal. For a selected independent set J of size r, define
+
+    tau_J = (sum_{i not in J} d_i^2)^{1/2},
+    tau_r = (sum of squares after removing the r largest |d_i|)^{1/2},
+    rho_J = tau_J - tau_r >= 0,
+    e = ||E||_F,
+    e_K = ||E(K,K)||_F,
+    a_r = min_{rank(X)<=r} ||A-X||_F.
+
+**Corollary (provable as stated, exact arithmetic).** Under the assumptions of (21),
+
+    ||A-Ahat||_F
+       <= sqrt((a_r+e+rho_J)^2 + e_K^2) + eta_J
+       <= a_r + 2e + rho_J + eta_J.                       (22)
+
+**Proof.** Diagonal and off-diagonal entries of H are orthogonal in the Frobenius inner product, so ||H||_F=sqrt(tau_J^2+e_K^2). For every rank-r matrix X,
+
+    tau_r = min_{rank(Y)<=r} ||D0-Y||_F
+          <= ||D0-X||_F
+          <= ||A-X||_F + ||E||_F.
+
+Taking the minimum over X yields tau_r<=a_r+e. Substitute tau_J=tau_r+rho_J into (21), giving the first inequality. The inequalities sqrt(x^2+y^2)<=x+y for x,y>=0 and e_K<=e give the second. This completes the proof.
+
+If the r largest absolute diagonal entries are already independent, rho_J=0. For a general greedy independent set, rho_J must be retained: skipping adjacent high-energy vertices can worsen approximation. Thus (22) is an additive perturbation bound, not a universal relative-error approximation guarantee or an optimality guarantee for greedy selection. On c-67 at r=1311, the selected set is the top-diagonal prefix, so rho_J=0.
+
+### 12.4. A possible extension beyond diagonal cores
+
+The same block identity holds with a symmetric nonsingular selected core W replacing D. Suppose
+
+    gamma = min_i (|w_ii| - sum_{j != i}|w_ij|) > 0.
+
+Every eigenvalue of the symmetric W lies outside (-gamma,gamma), by the Gershgorin disk theorem. Consequently ||W^{-1}||_2<=1/gamma. Submultiplicativity gives
+
+    ||B W^{-1} B'||_F <= ||B||_F^2/gamma,
+    ||A-A(:,J)W^{-1}A(J,:)||_F
+       <= ||A(K,K)||_F + ||B||_F^2/gamma.                 (23)
+
+This permits a diagonally dominant selected core even when the full input is indefinite and not diagonally dominant. It is a derived extension, not part of the implemented or timed candidate. Building/factoring W and maintaining a useful positive gamma would add costs absent from the diagonal-core method.
+
+### 12.5. Construction cost and source audit
+
+Sparse diagonal/off-diagonal scans cost O(nnz(A)+n); sorting costs O(n log n). The greedy graph scan visits adjacency entries of accepted columns, at most O(nnz(A)) in total. Accepted-set energy sums are scalar updates. In exact arithmetic the direct remaining-submatrix norm is evaluated once at acceptance (or once after exhaustion). Column/row extraction and diagonal factor construction are sparse operations. The overall arithmetic/storage pattern avoids an n-by-r dense basis and r-by-r dense factorization. The input scans, symmetry check, sorting, certificate calculation and output construction are all inside the measured constructor.
+
+Code inspection of `research/iterativecur/independent_diagonal_cur.m` confirms that blocking selected vertices and their neighbors enforces the diagonal-core assumption. The returned author-evaluator interface uses U=I and T=diag(d_J), giving C*(T\(U'*R))=C*diag(1/d_J)*R, including negative pivots. The method is deterministic; the saved seed is execution metadata rather than a source of method variation.
+
+### 12.6. Single c-67 result
+
+The unchanged author error routines report the following first trial at the paper's relative tolerance 1e-2:
+
+| Quantity | Observed value |
+|---|---:|
+| Construction time | 0.1411536 s |
+| Complete method trial, including error evaluations | 2.1172055 s |
+| Selected rows and columns | 1311 each |
+| Actual relative Frobenius error | 0.00654984338555187 |
+| Relative bound from (21) | 0.009701257264989663 |
+| Selected-column nonzeros | 3933 |
+
+The independently formed sparse CUR residual in SciPy gives relative error 0.0065498433855518704. The historical IterativeCUR construction median is10.46006765s, a74.10-fold ratio to this one candidate timing. Both meet1e-2, while IterativeCUR returns a substantially smaller error, about4.667e-4. This is a same-requested-tolerance comparison, not an equal-attained-error comparison. The candidate timing has not been repeated or paired with the historical baseline campaign.
+
+Authoritative result paths: `results/iterativecur/single-seed/c67-independent-diagonal/raw/candidate-result.csv`, `candidate-certificate.mat`, and `results/iterativecur/single-seed/c67-independent-diagonal/independent-audit.json`.
+
+### 12.7. Relation to prior work and the course-project contribution
+
+Independent sets yielding diagonal principal blocks, followed by Schur-complement elimination, are classical sparse-factorization ideas; see Duff and Ucar, *Combinatorial problems in solving linear systems* (2009), pp3–4, https://drops.dagstuhl.de/storage/16dagstuhl-seminar-proceedings/dsp-vol09061/DagSemProc.09061.8/DagSemProc.09061.8.pdf . The block identity and triangle inequalities above are elementary consequences of those operations.
+
+Cortinovis, Kressner and Massei, *On maximum volume submatrices and cross approximation for symmetric semidefinite and diagonally dominant matrices* (arXiv1902.02283,2019; Linear Algebra and its Applications593,2020), https://arxiv.org/abs/1902.02283 , establish principal maximum-volume structure and analyze complete-pivoting cross approximation under semidefinite/diagonal-dominance assumptions. Their study is directly relevant prior art for structure-aware CUR; c-67 does not satisfy their global diagonal-dominance assumption. The present test uses an independent selected core and a computable Frobenius bound rather than complete pivoting or global maximum-volume optimization.
+
+The substantive experimental question is whether sparse support and concentrated diagonal energy let us meet a prescribed CUR accuracy without building a random sketch or a dense core. The observed c-67 result and (21) answer that question for this input and explain the mechanism. A course-project extension can present the selection rule, its applicability test, the proof, and its measured advantage at the original tolerance. The contribution is not the invention of independent-set elimination, diagonal pivoting, or Schur complements. The targeted primary-source search has not established originality of this particular selection-and-certificate combination. It also has not established general superiority outside the structural class that permits the bound to pass.
+
+
+## 13. Induced-matching CUR for general sparse matrices
+
+### 13.1. Selection rule and output
+
+Let A be a real m-by-n sparse matrix. Its bipartite sparsity graph has a vertex for each row, a vertex for each column, and an edge (i,j) whenever a_ij is nonzero. An induced matching is a set of edges (i_t,j_t), t=1,...,r, such that endpoints are distinct and there are no other edges between the selected row and column vertices. In the selected order,
+
+    A(I,J) = D = diag(d_1,...,d_r),    d_t=a_(i_t,j_t) != 0.
+
+The general candidate sorts all nonzero entries by decreasing magnitude. It accepts a candidate edge only when its row and column are both unblocked. After accepting (i,j), it blocks every row with a nonzero in column j and every column with a nonzero in row i. The pivot itself ensures its row and column become blocked. This maintains an induced matching: a later accepted edge has neither of the two possible cross edges to any earlier accepted edge.
+
+The approximation is
+
+    Ahat = C D^{-1} R,    C=A(:,J),    R=A(I,:).
+
+It uses actual input columns and rows and has rank exactly r when r>0, because its selected submatrix is D. There is no requirement of symmetry, squareness, definiteness, or nonzero entries on the original diagonal. The symmetric method in §12 is a specialization that considers only original diagonal entries.
+
+### 13.2. Rectangular error bound and stopping identity
+
+**Theorem (provable as stated, exact arithmetic).** Let I,J be ordered row and column index sets of the same size r such that A(I,J)=D is diagonal and nonsingular. Define
+
+    c_t^2 = sum_{i != i_t} a_(i,j_t)^2,
+    f_t^2 = sum_{j != j_t} a_(i_t,j)^2,
+    eta = sum_{t=1}^r c_t*f_t/|d_t|.
+
+Then
+
+    ||A-Ahat||_F
+       <= ||A(I^c,J^c)||_F + eta
+        = sqrt(||A||_F^2 - sum_t(d_t^2+c_t^2+f_t^2)) + eta.   (24)
+
+Consequently, if the right side is at most epsilon*||A||_F, the returned approximation meets the requested relative Frobenius tolerance epsilon.
+
+**Proof.** Independently permute rows and columns so that the selected indices occur first in the selected order. Frobenius norms are invariant under these permutations. Write the resulting rectangular block partition as
+
+    A = [D, F; B, H],
+
+where B has m-r rows and r columns, F has r rows and n-r columns, and H has m-r rows and n-r columns. Direct multiplication gives
+
+    C D^{-1} R = [D;B] D^{-1} [D,F]
+               = [D,F;B,B D^{-1}F].
+
+Thus the only nonzero residual block is H-BD^{-1}F. Let b_t be column t of B and let g_t be row t of F. Because D has no off-diagonal entries, all nonpivot entries of original column j_t belong to B and all nonpivot entries of original row i_t belong to F. Therefore ||b_t||_2=c_t and ||g_t||_2=f_t. The expansion
+
+    B D^{-1}F = sum_t b_t*g_t/d_t
+
+and the rank-one norm identity ||b_t*g_t||_F=||b_t||_2||g_t||_2 imply ||BD^{-1}F||_F<=eta. The triangle inequality proves the first inequality in (24). The four blocks have disjoint entry supports, so
+
+    ||A||_F^2 = sum_t d_t^2 + sum_t c_t^2 + sum_t f_t^2 + ||H||_F^2,
+
+which proves the equality. Empty blocks cause no difficulty: their norms and sums are zero. For r=0 the approximation is zero and the bound is ||A||_F. This completes the proof.
+
+The constructor accumulates the removed energy and eta as edges are accepted. An induced matching makes the original nonpivot row/column norms valid throughout: no later accepted edge contributes a nonzero cross entry to an earlier selected row or column. The code computes these norms from actual nonpivot sparse entries, not by subtracting a large pivot square from an aggregate norm. Before accepting a provisional energy bound, it evaluates ||A(I^c,J^c)||_F directly to reduce subtraction cancellation. The theorem concerns exact arithmetic; the implementation does not use outward-rounded interval bounds.
+
+### 13.3. Cost and permutation behavior
+
+Put z=nnz(A). Extracting edges, constructing the transpose, computing the input norm and initializing row/column flags cost O(z+m+n). Sorting edges costs O(z log z), with the usual linear-size bound for z<=1. Each edge is inspected at most once. Accepted edges have distinct row and column endpoints, so traversing their sparse row/column adjacency lists visits at most 2z entries in total. Selected factors and the diagonal core occupy O(z+m+n) storage.
+
+In exact arithmetic the accumulated and direct forms of (24) agree, so a direct remaining-block norm is needed only at acceptance or exhaustion. The resulting construction cost is O(z log z+m+n), including the certificate and factor extraction. In floating point, a provisional crossing can be rejected by the direct norm; multiple such crossings would cause repeated sparse scans in the present implementation. The asymptotic statement above is for the exact-arithmetic algorithm, rather than an unconditional bound on every floating-point control path.
+
+If all nonzero magnitudes are distinct, the algorithm is equivariant under independent row and column permutations: the sorting order transports with the entries, the graph-incidence tests are preserved, and (24) is unchanged. Thus the selected indices transport under the permutations and the resulting approximation transforms as P*Ahat*Q' when the input transforms as P*A*Q'. This argument also holds with ties if the relative tie order is transported consistently. The implementation uses MATLAB's ordering of the extracted sparse entries; row/column permutations can change the order of tied entries, so unconditional permutation equivariance in the presence of ties is not asserted. Numerical roundoff near the tolerance also can change a stopping decision.
+
+### 13.4. Applicability and the meaning of failure
+
+The method can certify sparse matrices whose important entries include a sufficiently informative induced matching and whose remaining-block/correction bound is small. It does not require a prescribed rank. A successful certificate proves the requested error bound under the theorem's assumptions; exhaustion returns `reached_target=false`.
+
+The certificate is sufficient, not necessary. For example, an n-by-n all-ones matrix with n>=2 admits only a one-edge induced matching. That single pivot gives an exact rank-one CUR approximation, but (24) equals 2(n-1), which is not below epsilon*n for epsilon<1. The candidate therefore reports failure to certify even though its returned approximation is exact. Cancellation between H and BD^{-1}F explains this conservatism. Nor does greedy induced matching guarantee a smallest feasible rank or success whenever another induced matching could pass the bound.
+
+### 13.5. General-method c-67 trial
+
+The general implementation `research/iterativecur/induced_matching_cur.m` was run once on the original c-67 input at epsilon=1e-2. Its record is separate from the symmetric specialization.
+
+| Quantity | Observed value |
+|---|---:|
+| Construction time | 0.3579624 s |
+| Complete method trial, including error evaluations | 3.6039923 s |
+| Selected rows and columns | 1311 each |
+| Actual relative Frobenius error | 0.00654984338555187 |
+| Relative certificate | 0.009701257264989663 |
+
+The saved selected indices agree with those of the symmetric specialization. The general algorithm pays for sorting all nonzero entries and building both row and column adjacency access. Its construction is29.22times shorter than the historical IterativeCUR median10.46006765s in this first trial. Both methods pass the requested tolerance, but their attained errors differ; this ratio is not an equal-attained-error comparison or a repeated/paired timing estimate.
+
+The execution directory is `results/iterativecur/single-seed/c67-induced-matching/`. The inspected MATLAB output is `build/author/src/candidate-result.csv`, with selection and bound information in `build/author/src/candidate-certificate.mat`; archived raw copies, when present, are under `raw/`. No ten-trial campaign is represented by this record.
+
+### 13.6. Closest inspected prior work
+
+Independent-set and matching-based sparse elimination are established techniques. Saad, *Multilevel ILU with reorderings for diagonal dominance*, SIAM Journal on Scientific Computing27(3),2005, pp1032–1057, https://doi.org/10.1137/030602733 ; primary manuscript https://www-users.cse.umn.edu/~saad/PDF/umsi-2003-191-REVIS.pdf , §3 and Algorithms3.1/4.1, uses numerical priorities and greedy acceptance/blocking to obtain inexpensive selected blocks. Its aim is multilevel preconditioning, retaining or recursively approximating the Schur complement. The selection/elimination pattern is therefore not a new ingredient here. The present procedure truncates to a low-rank approximation once a global Frobenius bound from original entry energies passes.
+
+Grigori, Cayrols and Demmel, *Low Rank Approximation of a Sparse Matrix Based on LU Factorization with Column and Row Tournament Pivoting*, UCB/EECS-2016-122,2016, https://www2.eecs.berkeley.edu/Pubs/TechRpts/2016/Archive/EECS-2016-122.pdf , is directly relevant sparse CUR prior work. Algorithm2 selects columns through QR tournament pivoting, computes their thin QR, and selects rows through another QR tournament; the selected core is general. Its fixed-rank procedure already avoids explicitly forming the Schur complement. Algorithm3 adapts rank using approximate singular values and updates the trailing matrix when continuing. Section4 uses small-separator column-intersection graphs to analyze fill and cost, rather than induced matching. These inspected methods do not use the diagonal-core selection and original-entry-energy Frobenius stopping rule in (24).
+
+The present extension combines induced-matching selection with a deterministic, inexpensive error certificate. The derivation, implementation and c-67 result support studying that combination as a course-project contribution. They do not establish historical priority for the combination, a new general CUR principle, or superiority for arbitrary sparse matrices.
+
+## 14. Block-250 comparison and presentation argument
+
+### 14.1. Final comparison protocol
+
+The main candidate is now `research/iterativecur/block_induced_matching_cur.m`. It applies the general rectangular construction and certificate in Section 13. Nonzero entries are considered in decreasing absolute magnitude; accepted pivots form an induced matching, so the intersection of the selected rows and columns is diagonal. Neither symmetry nor coincident row and column indices is required.
+
+Both the candidate and the original IterativeCUR use the unmodified c-67 matrix, relative Frobenius tolerance 0.01, additions of 250 rows and columns, and a maximum of 77 blocks. The candidate checks acceptance after each complete block. Its stopping test is the bound in (24), followed by a direct remaining-block norm evaluation before accepting the certificate. All sorting, adjacency construction, selection, bound computation and factor extraction are included in construction time. Independent actual-error evaluation is outside construction time and included in total trial elapsed time. The candidate is deterministic; the runner records seed 3, but its constructor consumes no random numbers.
+
+### 14.2. Observed result
+
+The candidate completed six blocks and returned 1500 rows and 1500 columns. At 1250 pivots its relative bound was 0.0329790; at 1500 the directly checked bound was 0.00366618. Thus the sixth block is the first completed block that satisfies its stopping test.
+
+| Quantity | Original IterativeCUR | Induced-matching CUR, blocks of 250 |
+|---|---:|---:|
+| Requested relative tolerance | 0.01 | 0.01 |
+| Selected rows and columns | 1500 each | 1500 each |
+| Construction time | 10.46006765 s, median of 10 | 0.3635865 s, one trial |
+| Actual relative Frobenius error | 0.000466669823, median of 10 | 0.000487594054 |
+
+The observed construction-time ratio is 28.77. The candidate's attained error is 1.04484 times the baseline median error, a 4.48% increase; both are well below the requested tolerance and use the same number of rows and columns. This is a single candidate timing compared with ten historical baseline observations. Total candidate trial elapsed time, including error evaluations, was 6.814411 s. Independent sparse evaluation reproduced the candidate's actual relative error as 0.0004875940541974402.
+
+The authoritative result directory is `results/iterativecur/single-seed/c67-induced-matching-block250/`, especially `raw/candidate-result.csv`, `independent-audit.json` and `preparation-manifest.json`. The 1311-pivot trials in Sections 12 and 13 describe earlier stopping protocols, not the main block-250 comparison.
+
+### 14.3. Scientific story
+
+The motivating question is whether sparse matrix structure can make an accurate CUR approximation inexpensive to construct. Selected columns and rows are useful only when finding them and forming the approximation cost little enough to justify compression. Sparse input alone does not make orthogonalization or a general selected-core factorization inexpensive.
+
+The method targets a concrete opportunity: large, well-separated entries can identify informative rows and columns whose intersection is diagonal. An induced matching expresses that separation for a general rectangular matrix. The resulting CUR factors reproduce the selected rows and columns exactly, while the error is confined to the remaining block. The energy identity and rank-one correction bound then determine when enough rows and columns have been selected, using sparse input entries rather than explicitly constructing the approximation or its dense residual.
+
+This gives the presentation a causal sequence: the cost of constructing sparse CUR; the selected diagonal core and its block-matrix approximation; the remaining-block error and inexpensive certificate; then the c-67 comparison at the common block size, tolerance and returned size. A block-matrix figure should establish what is reproduced exactly before introducing the bound. The experiment answers the practical question on c-67: the candidate attains a comparable error with substantially shorter observed construction time.
+
+The scientific contribution being examined is the combination of structure-based selection and a global stopping certificate. Independent-set/matching elimination, diagonal-core inversion and the Schur-complement residual identity are classical ingredients; the primary sources in Section 13.6 should accompany their attribution. The evidence supports a mathematically explicit course-project extension and a strong result on this instance. It does not establish priority for the combination or a speed advantage across sparse matrices. The method's applicability is governed by whether an informative induced matching makes the certificate small, as specified in Section 13.4.

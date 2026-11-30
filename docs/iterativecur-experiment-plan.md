@@ -98,3 +98,31 @@ The script uses threshold 1e-16 for IterativeCUR and 1e-7 for SVDSketch with fix
 ## Course deliverables
 
 The [official project requirements](https://www.cs.cornell.edu/courses/cs6220/2026fa/assignments/project.md) require implementation/testing, a meaningful application or model application, and theoretical discussion, with flexible relative emphasis. They request reading and interpreting a couple of relevant papers or more depending on group size, appropriate citations for algorithms and software, acknowledgement of AI support, and student understanding of the submitted work. Required deliverables are proposal, presentation, and report. The [presentation requirements](https://www.cs.cornell.edu/courses/cs6220/2026fa/assignments/project-presentation.md) call for a brief overview of the task and relevant implementation/application/theory content. The seven-minute duration is the user's requirement; it is not a numeric limit stated in these cached official instructions.
+
+
+## Single-run c-67 candidate screening (2026-12-01)
+
+The user authorized one initial run per candidate. The comparison criterion is construction time at actual relative Frobenius error <=0.01. Full trial time includes the original error evaluations and is recorded only for execution planning. The original matrix, baseline implementations and tolerance remain unchanged. Historical baseline timings are ten-trial summaries, not paired with these new one-run measurements.
+
+| Method | Construction seconds | Actual relative error | Selected rows/columns | Full trial seconds |
+|---|---:|---:|---:|---:|
+| Original IterativeCUR (historical median) |10.46006765|0.000466669822827972|1500|Not individually recorded|
+| Exact residual-block projection (one run) |41.6250778|0.0004659667256664076|1500|218.362762|
+| Independent-diagonal CUR (one deterministic run) |0.1411536|0.00654984338555187|1311|2.1172055|
+
+The projection candidate is rejected for this time-to-target objective. Independent-diagonal CUR meets the same0.01 target and merits theoretical/prior-art assessment. Its actual approximation error was independently checked by explicitly forming the sparse CUR residual in SciPy; it agrees with the unchanged MATLAB author evaluator. The exact-arithmetic error bound is0.009701257264989663. All source hashes, drivers, raw tables, timing and audit records are under results/iterativecur/single-seed/.
+
+Independent-diagonal CUR requires a real symmetric sparse matrix and a selected graph-independent set with a sufficient Schur-complement error bound. It does not assume positive definiteness; c-67 is indefinite. It has no block-size parameter and chooses its own count at the fixed tolerance. The original IterativeCUR baseline retains block250. The current timing is one deterministic run and does not establish a stable speedup or performance on other matrix classes. Methodological novelty remains under review.
+
+The portable runner now exposes c67-projection-single and c67-independent-diagonal-single as optional one-run tasks. Its default queue remains empty; no ten-run repeats or Bayer01 runs are scheduled.
+
+
+## Required block250 comparison (supersedes the earlier scalar-stopping comparison)
+
+The user requires the candidate to add250 rows and columns per iteration and to check stopping only at completed blocks, matching the original experimental increment. The frozen earlier scalar-stopping results remain exploratory evidence; they are not the accepted comparison for this requirement.
+
+`block_induced_matching_cur` retains the same induced-matching selection and bound, uses block250, relative tolerance0.01, and the author's default maximum77blocks on c-67. The original baselines are unchanged. One trial returns1500 rows/columns in six blocks, construction0.3635865s, full method-and-error-evaluation time6.814411s, and actual relative Frobenius error0.000487594054197441. Independent sparse residual formation agrees within floating-point precision. The final relative bound is0.003666184137563319.
+
+Original IterativeCUR also returns1500 rows/columns, with historical ten-trial median construction10.46006765s and median error0.000466669822827972. Thus the observed construction-time ratio is28.77; candidate actual error is4.48%higher. This is a same-block, same-count, same-requested-tolerance comparison, not identical attained errors or a repeated candidate speedup estimate. All original evaluator routines and full input are preserved.
+
+Record: results/iterativecur/single-seed/c67-induced-matching-block250/. No ten-trial campaign or Bayer01 run is scheduled.
