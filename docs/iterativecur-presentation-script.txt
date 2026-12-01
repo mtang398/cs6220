@@ -1,0 +1,89 @@
+Slide 1 | CC-CUR
+
+Today I will present Connected-Component CUR, or CC-CUR. Our goal is to build a low-rank approximation of a large sparse matrix quickly, while keeping the approximation error small.
+
+Slide 2 | Problem
+
+We start with a large matrix A. We approximate A as the product of two smaller factors. Their shared dimension, r, sets the approximation rank.
+
+We measure accuracy using relative Frobenius error. This compares the size of the error with the size of the original matrix.
+
+The question is how to build these factors at low cost. We can either set an error target or choose a fixed rank.
+
+Slide 3 | Existing Methods
+
+We compare against three methods.
+
+SVDSketch uses random samples to build an orthonormal basis, then computes a smaller SVD. It adds samples as the approximation grows.
+
+s-LUPP starts with a fixed rank. It forms a random sketch and uses LU pivoting to select columns, then selects rows from those columns.
+
+IterativeCUR also selects rows and columns, but grows the rank in steps. It forms one small sketch and updates it to reflect the error that remains. That error guides the next selection.
+
+For both CUR methods, C contains selected columns, R contains selected rows, and W is their intersection. The approximation combines these three matrices.
+
+Slide 4 | Limitations
+
+A sparse input does not mean that every step uses sparse matrices.
+
+Here, G7Jac200 has about seven hundred thousand nonzero entries. But the Gaussian sketch used by IterativeCUR has over sixteen million entries, and it is dense.
+
+So, even when the final rows and columns remain sparse, building and updating the sketch still takes work.
+
+This leads to our question: can we select directly from the sparse entries and still obtain a good approximation at lower construction cost?
+
+Slide 5 | CC-CUR
+
+CC-CUR starts with the largest entries in absolute value. Each accepted entry selects one row and one column.
+
+These selected pairs can be linked by nonzero entries in W. We put linked pairs into connected components.
+
+The figure shows why this helps. After reordering the selected rows and columns, W splits into separate blocks. We can factor each block on its own.
+
+When a new pair joins some blocks, we update their QR factors and keep the other factors. We accept a pair only when the new block is nonsingular and stays within the size limit, which is two hundred and fifty here.
+
+Next, we need a way to check the error.
+
+Slide 6 | Error Control
+
+The approximation reproduces the selected rows and columns exactly in exact arithmetic. These are the green regions.
+
+The error is therefore in H, the part outside both selections. Each component contributes to the prediction of this block. Adding those predictions gives our approximation to H.
+
+The triangle inequality gives the upper bound shown here. We compute it using small QR factors, without forming the full error matrix.
+
+We check the bound every two hundred and fifty selected pairs. We stop when it meets the error target or when we reach the rank limit.
+
+For c-67, the bound passes the target at fifteen hundred pairs.
+
+Slide 7 | Results
+
+This table compares all four methods on three published sparse benchmarks. For each matrix, we show construction time and error together, at the same approximation rank.
+
+CC-CUR has the lowest median construction time on all three. It is about three and a half to four point two times as fast as IterativeCUR, with similar errors.
+
+On G7Jac200, SVDSketch gives a lower error, but takes much longer to construct.
+
+The c-67 result meets the requested error target. On the other two matrices, all methods return rank five hundred, with errors still above their configured targets.
+
+Slide 8 | Ablation Study
+
+What do we gain by allowing connected pairs?
+
+We compare CC-CUR with a version that only allows single-pair components. Both versions select the same number of pairs and check the error at the same intervals.
+
+On G7Jac200, larger components reduce the error by about thirty-one percent, but take more time to construct.
+
+On c-67, single-pair components already give a similar error and are faster.
+
+So the benefit depends on the matrix: keeping connections can improve accuracy, at an extra construction cost.
+
+Slide 9 | Applications
+
+CUR representations have several practical uses.
+
+In text mining, they support document clustering and selection of representative terms. In bioinformatics, they support gene expression analysis and selection of representative genes. In recommender systems, they support models of user preferences.
+
+In each case, selected rows and columns keep the meaning of the original data. Our project focuses on building this kind of representation efficiently for sparse matrices.
+
+Thank you.

@@ -3,6 +3,7 @@
 CS6220 course project on efficient low-rank approximation of sparse matrices. CC-CUR constructs an approximation from original nonzero entries and local factors, avoiding the global Gaussian projection used by the reference IterativeCUR implementation. A componentwise residual bound controls stopping.
 
 - [Presentation](docs/iterativecur-slides.pdf) · [LaTeX source](docs/iterativecur-slides.tex)
+- [Slides with spoken script](docs/iterativecur-slides-with-script.pdf) · [Editable script](docs/iterativecur-presentation-script.txt)
 - [Report](docs/iterativecur-report.pdf) · [LaTeX source](docs/iterativecur-report.tex)
 - [MATLAB method](research/iterativecur/component_core_cur.m)
 - [Formal results and provenance](results/iterativecur/formal-comparison/component-formal-summary.json)
