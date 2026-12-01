@@ -67,13 +67,59 @@
 \node[muted,font=\small] at (9.2,.7) {$\widehat A=XY,\quad r\ll\min(m,n)$};
 \end{tikzpicture}
 \end{center}
-\[\text{Relative error}\quad e=\frac{\|A-\widehat A\|_F}{\|A\|_F}\qquad
-\|A\|_F^2=\sum_{i,j}a_{ij}^2\]
-\claim{Build the approximation at low cost while controlling its error.}
+\begin{columns}[t,onlytextwidth]
+\begin{column}{.47\linewidth}
+{\color{teal}\large\bfseries Construction time}\par\smallskip
+\small Build the factors quickly.
+\end{column}
+\begin{column}{.47\linewidth}
+{\color{teal}\large\bfseries Approximation error}\par\smallskip
+\small Keep $\widehat A$ close to $A$.
+\end{column}
+\end{columns}
+\medskip
+\small We will compare both time and error in the experiments.
 \source{Compare methods at a prescribed error tolerance or a fixed approximation rank.}
 \end{frame}
 
 
+
+\begin{frame}{CUR Decomposition}
+\small Select $r$ original columns and $r$ original rows.
+\vspace{.15cm}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\normalsize}]
+\fill[wash] (0,0) rectangle (4,3);
+\foreach \x in {.5,2.5}{\fill[blueblock!35] (\x,0) rectangle +(0.5,3);}
+\foreach \y in {.5,2}{\fill[teal!35] (0,\y) rectangle +(4,.5);}
+\foreach \x in {.5,2.5}{\foreach \y in {.5,2}{\fill[warm!65] (\x,\y) rectangle +(.5,.5);}}
+\draw[step=.5,white,line width=.6pt] (0,0) grid (4,3);
+\draw[muted!35] (0,0) rectangle (4,3);
+\node at (2,3.45) {$A$};
+\node at (4.6,1.5) {$\approx$};
+\fill[blueblock!35] (5.2,0) rectangle (6.2,3);
+\foreach \y in {.5,2}{\fill[warm!65] (5.2,\y) rectangle +(1,.5);}
+\draw[white,line width=.6pt] (5.7,0)--(5.7,3);
+\foreach \y in {0,.5,...,3}{\draw[white,line width=.6pt] (5.2,\y)--(6.2,\y);}
+\node at (5.7,3.45) {$C$};
+\node at (6.65,1.5) {$\times$};
+\fill[warm!30] (7.1,1) rectangle (8.1,2);
+\node at (7.6,1.5) {$W^{-1}$};
+\node at (8.55,1.5) {$\times$};
+\fill[teal!35] (9,1) rectangle (13,2);
+\foreach \x in {9.5,11.5}{\fill[warm!65] (\x,1) rectangle +(.5,1);}
+\draw[white,line width=.6pt] (9,1.5)--(13,1.5);
+\foreach \x in {9,9.5,...,13}{\draw[white,line width=.6pt] (\x,1)--(\x,2);}
+\node at (11,2.45) {$R$};
+\node[font=\small,text=blueblock,align=center] at (5.7,-.55) {Selected\\columns};
+\node[font=\small,text=teal] at (11,.5) {Selected rows};
+\node[font=\small,text=warm] at (2,-.55) {$W$: intersection};
+\end{tikzpicture}
+\end{center}
+\small $I$: selected rows\quad $J$: selected columns\quad $W=A[I,J]$ is nonsingular.
+\claim{Which rows and columns should we select?}
+\source{Cross approximation: $C=A[:,J]$, $R=A[I,:]$, and $\widehat A=CW^{-1}R$.}
+\end{frame}
 
 \begin{frame}{Existing Methods}
 \begin{center}

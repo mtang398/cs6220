@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SLIDES = ROOT / 'docs/iterativecur-slides.pdf'
 SCRIPT = ROOT / 'docs/iterativecur-presentation-script.txt'
 OUTPUT = ROOT / 'docs/iterativecur-slides-with-script.pdf'
-TARGET_SECONDS = [15, 25, 100, 35, 60, 60, 50, 40, 35]
+TARGET_SECONDS = [15, 20, 35, 90, 35, 60, 55, 45, 40, 25]
 
 
 def main():

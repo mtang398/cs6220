@@ -4,27 +4,35 @@ Today I will present Connected-Component CUR, or CC-CUR. Our goal is to build a 
 
 Slide 2 | Problem
 
-We have seen low-rank approximation and Frobenius error in class, so I will focus on our two goals: short construction time and small approximation error.
+We approximate a large matrix using smaller factors. Our two goals are to build these factors quickly and keep the approximation error small.
 
-We want to build the approximation quickly while keeping the relative approximation error small. Later, we will compare both time and error in the results.
+Later, we will compare construction time and error together for our method and the three baselines.
 
-Slide 3 | Existing Methods
+Slide 3 | CUR Decomposition
 
-Let me briefly recall CUR. SVD uses singular vectors, while CUR keeps original columns and rows. Here, C holds selected columns, R holds selected rows, and W is their intersection. If W is nonsingular, we use C times W inverse times R. This is called cross approximation. C and R keep the original sparsity and meaning.
+CUR uses original columns and rows. The blue columns form C, the green rows form R, and the orange entries form their intersection, W.
 
-The main question is which rows and columns to select. We compare two CUR methods and one randomized SVD method.
+If W is nonsingular, we approximate A by C times W inverse times R. This form is called cross approximation. C and R keep the original sparsity and meaning.
 
-SVDSketch forms random combinations of columns, builds an orthonormal basis Q, and computes an SVD of Q transpose A. It adds samples until an error target or rank limit is reached.
+The key question is: which rows and columns should we select?
 
-s-LUPP means sketched LU with partial pivoting. It forms the sketch S A, where S is a random matrix. LU pivoting selects columns, then rows from those columns. The rank is set in advance.
+Slide 4 | Existing Methods
 
-IterativeCUR selects using the residual: what the current approximation has not captured. It keeps a sketch of this residual by subtracting the approximation's sketch from the original sketch S A. So S A is formed only once. The residual sketch guides new columns, and their residual columns guide new rows.
+We compare two CUR methods, s-LUPP and IterativeCUR, and one randomized SVD method, SVDSketch.
 
-This recycled sketch supports rank adaptation. Next, we look at its cost for sparse matrices.
+SVDSketch takes random combinations of columns to capture the main column space. It builds an orthonormal basis Q, then computes an SVD of Q transpose A, a matrix with far fewer rows. It adds samples until it reaches an error target or rank limit.
 
-Slide 4 | Limitations
+s-LUPP starts with a fixed rank. It forms S A, where S is a random matrix. This makes each column shorter but keeps all the original column indices. LU pivoting selects columns from this sketch, then selects rows from those original columns.
 
-A sparse input does not mean that every step uses sparse matrices.
+IterativeCUR selects from the residual, the part that the current approximation has not captured. A large column may already be well represented by the columns we have selected.
+
+Instead of forming the full residual, it keeps a residual sketch: S A minus S times the current approximation. S A is computed only once. As the approximation grows, the same sketch is updated and reused.
+
+It selects new columns from this residual sketch, then new rows from the corresponding residual columns. This lets the rank grow while focusing on the remaining error.
+
+Slide 5 | Limitations
+
+Random projection can turn a sparse input into a dense sketch.
 
 Here, G7Jac200 has about seven hundred thousand nonzero entries. But the Gaussian sketch used by IterativeCUR has over sixteen million entries, and it is dense.
 
@@ -32,19 +40,19 @@ So, even when the final rows and columns remain sparse, building and updating th
 
 This leads to our question: can we select directly from the sparse entries and still obtain a good approximation at lower construction cost?
 
-Slide 5 | CC-CUR
+Slide 6 | CC-CUR
 
 CC-CUR starts with the largest entries in absolute value. Each accepted entry selects one row and one column.
 
 These selected pairs can be linked by nonzero entries in W. We put linked pairs into connected components.
 
-The figure shows why this helps. After reordering the selected rows and columns, W splits into separate blocks. We can factor each block on its own.
+After reordering the selected rows and columns, W splits into separate blocks. We can factor each block on its own.
 
 When a new pair joins some blocks, we update their QR factors and keep the other factors. We accept a pair only when the new block is nonsingular and stays within the size limit, which is two hundred and fifty here.
 
-Next, we need a way to check the error.
+We use the component factors to bound the approximation error.
 
-Slide 6 | Error Control
+Slide 7 | Error Control
 
 The approximation reproduces the selected rows and columns exactly in exact arithmetic. These are the green regions.
 
@@ -56,7 +64,7 @@ We check the bound every two hundred and fifty selected pairs. We stop when it m
 
 For c-67, the bound passes the target at fifteen hundred pairs.
 
-Slide 7 | Results
+Slide 8 | Results
 
 This table compares all four methods on three published sparse benchmarks. For each matrix, we show construction time and error together, at the same approximation rank.
 
@@ -66,11 +74,9 @@ On G7Jac200, SVDSketch gives a lower error, but takes much longer to construct.
 
 The c-67 result meets the requested error target. On the other two matrices, all methods return rank five hundred, with errors still above their configured targets.
 
-Slide 8 | Ablation Study
+Slide 9 | Ablation Study
 
-What do we gain by allowing connected pairs?
-
-We compare CC-CUR with a version that only allows single-pair components. Both versions select the same number of pairs and check the error at the same intervals.
+To test the role of connected pairs, we compare CC-CUR with a version that only allows single-pair components. Both versions select the same number of pairs and check the error at the same intervals.
 
 On G7Jac200, larger components reduce the error by about thirty-one percent, but take more time to construct.
 
@@ -78,12 +84,10 @@ On c-67, single-pair components already give a similar error and are faster.
 
 So the benefit depends on the matrix: keeping connections can improve accuracy, at an extra construction cost.
 
-Slide 9 | Applications
+Slide 10 | Applications
 
-CUR representations have several practical uses.
+CUR has applications in text mining, bioinformatics, and recommender systems. It supports document clustering, representative gene selection, and user preference modeling.
 
-In text mining, they support document clustering and selection of representative terms. In bioinformatics, they support gene expression analysis and selection of representative genes. In recommender systems, they support models of user preferences.
-
-In each case, selected rows and columns keep the meaning of the original data. Our project focuses on building this kind of representation efficiently for sparse matrices.
+In each case, the selected rows and columns keep their original meaning.
 
 Thank you.
