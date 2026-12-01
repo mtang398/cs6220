@@ -156,20 +156,20 @@
 \node at (6.35,.95) {LU selects rows from $C$};
 \draw[flow] (6.35,.7)--(6.35,.3);
 \node[font=\normalsize] at (6.35,-.15) {$\widehat A=CW^{-1}R$};
-% IterativeCUR: the same sketch, updated to reflect the residual.
-\draw[fill=blueblock!20,draw=blueblock] (9.8,3.45) rectangle (11.8,3.85);
-\node at (10.8,3.65) {$SA$};
+% IterativeCUR: form SA once; select from the residual and recycle the sketch.
 \node at (10.8,4.4) {Form a small sketch once};
-\draw[flow] (10.8,3.35)--(10.8,2.95);
-\draw[fill=warm!15,draw=warm] (9.8,2.4) rectangle (11.8,2.9);
-\node at (10.8,2.65) {$S(A-\widehat A)$};
-\node at (10.8,2.05) {Select new columns};
-\node at (10.8,1.65) {Rows from residual columns};
-\draw[flow] (10.8,1.4)--(10.8,.8);
-\node at (10.8,.55) {Update $C,W,R$};
-\draw[flow] (11.85,.55)--(13.0,.55)--(13.0,2.65)--(11.9,2.65);
-\node[font=\scriptsize,rotate=90] at (13.25,1.6) {update sketch};
-\node[font=\normalsize] at (10.8,-.15) {$\widehat A=CW^{-1}R$};
+\node[draw=blueblock,fill=blueblock!20,minimum width=2cm,minimum height=.45cm,inner sep=1pt] (ics) at (10.8,3.775) {$SA$};
+\node[draw=warm,fill=warm!15,minimum width=2cm,minimum height=.5cm,inner sep=1pt] (ice) at (10.8,2.95) {$S(A-\widehat A)$};
+\node[draw=muted!45,fill=wash,minimum width=2.9cm,minimum height=.45cm,inner sep=2pt] (icc) at (10.8,2.10) {Select new columns};
+\node[draw=muted!45,fill=wash,align=center,minimum width=2.9cm,minimum height=.6cm,inner sep=2pt] (icr) at (10.8,1.10) {Select rows from\\residual columns};
+\node[inner sep=1pt] (icu) at (10.8,.20) {Update $C,W,R$};
+\draw[flow,shorten <=2pt,shorten >=2pt] (ics.south)--(ice.north);
+\draw[flow,shorten <=2pt,shorten >=2pt] (ice.south)--(icc.north);
+\draw[flow,shorten <=2pt,shorten >=2pt] (icc.south)--(icr.north);
+\draw[flow,shorten <=2pt,shorten >=2pt] (icr.south)--(icu.north);
+\draw[flow,shorten <=3pt,shorten >=2pt] (icu.east)--(12.85,.20)--(12.85,2.95)--(ice.east);
+\node[font=\scriptsize,rotate=90] at (13.10,1.57) {update residual sketch};
+\node[font=\normalsize] at (10.8,-.40) {$\widehat A=CW^{-1}R$};
 \end{tikzpicture}
 \end{center}
 \small $C$: selected columns\quad $R$: selected rows\quad $W$: their nonsingular intersection.
