@@ -18,7 +18,7 @@ The key question is: which rows and columns should we select?
 
 Slide 4 | Existing Methods
 
-We compare two CUR methods, s-LUPP and IterativeCUR, and one randomized SVD method, SVDSketch.
+s-LUPP and IterativeCUR use different ways to select rows and columns. We also compare with SVDSketch, which builds an SVD approximation.
 
 SVDSketch takes random combinations of columns to capture the main column space. It builds an orthonormal basis Q, then computes an SVD of Q transpose A, a matrix with far fewer rows. It adds samples until it reaches an error target or rank limit.
 
