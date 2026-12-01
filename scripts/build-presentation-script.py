@@ -41,10 +41,13 @@ def main():
         page.draw_rect(rect, color=(0.83, 0.87, 0.89), width=0.6)
         page.draw_line((707, 109), (707, 786), color=(0.86, 0.89, 0.90), width=0.8)
         remaining = page.insert_textbox(fitz.Rect(730, 136, 1162, 782), body,
-                                        fontsize=15.5, lineheight=1.42,
+                                        fontsize=15.5, lineheight=1.3,
                                         fontname='helv', color=ink)
         if remaining < 0:
             raise ValueError(f'Script does not fit on page {i + 1}: {remaining:.1f} pt')
+        extracted = page.get_text(clip=fitz.Rect(729, 130, 1163, 783))
+        if ' '.join(body.split()) != ' '.join(extracted.split()):
+            raise ValueError(f'Script text was clipped on page {i + 1}')
         duration = TARGET_SECONDS[i]
         elapsed += duration
         page.insert_text((28, 545), f'Pacing guide: about {duration} seconds',
