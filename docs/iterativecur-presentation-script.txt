@@ -4,23 +4,23 @@ Today I will present Connected-Component CUR, or CC-CUR. Our goal is to build a 
 
 Slide 2 | Problem
 
-We start with a large matrix A. We approximate A as the product of two smaller factors. Their shared dimension, r, sets the approximation rank.
+We have seen low-rank approximation and Frobenius error in class, so I will focus on our two goals: short construction time and small approximation error.
 
-We measure accuracy using relative Frobenius error. This compares the size of the error with the size of the original matrix.
-
-The question is how to build these factors at low cost. We can either set an error target or choose a fixed rank.
+We want to build the approximation quickly while keeping the relative approximation error small. Later, we will compare both time and error in the results.
 
 Slide 3 | Existing Methods
 
-We compare against three methods.
+Let me briefly recall CUR. SVD uses singular vectors, while CUR keeps original columns and rows. Here, C holds selected columns, R holds selected rows, and W is their intersection. If W is nonsingular, we use C times W inverse times R. This is called cross approximation. C and R keep the original sparsity and meaning.
 
-SVDSketch uses random samples to build an orthonormal basis, then computes a smaller SVD. It adds samples as the approximation grows.
+The main question is which rows and columns to select. We compare two CUR methods and one randomized SVD method.
 
-s-LUPP starts with a fixed rank. It forms a random sketch and uses LU pivoting to select columns, then selects rows from those columns.
+SVDSketch forms random combinations of columns, builds an orthonormal basis Q, and computes an SVD of Q transpose A. It adds samples until an error target or rank limit is reached.
 
-IterativeCUR also selects rows and columns, but grows the rank in steps. It forms one small sketch and updates it to reflect the error that remains. That error guides the next selection.
+s-LUPP means sketched LU with partial pivoting. It forms the sketch S A, where S is a random matrix. LU pivoting selects columns, then rows from those columns. The rank is set in advance.
 
-For both CUR methods, C contains selected columns, R contains selected rows, and W is their intersection. The approximation combines these three matrices.
+IterativeCUR selects using the residual: what the current approximation has not captured. It keeps a sketch of this residual by subtracting the approximation's sketch from the original sketch S A. So S A is formed only once. The residual sketch guides new columns, and their residual columns guide new rows.
+
+This recycled sketch supports rank adaptation. Next, we look at its cost for sparse matrices.
 
 Slide 4 | Limitations
 
